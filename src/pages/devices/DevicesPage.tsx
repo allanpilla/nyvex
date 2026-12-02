@@ -5,7 +5,7 @@ import type { IconName } from '../../ds/icons/icons';
 import type { Screen } from '../../navigation';
 import { useUi } from '../../lib/useUi';
 import {
-  categoryOf, DEVICES, DEV_LOCAIS, TYPES, KIND_ICON, LICENSES, KIND_LABEL, STATUS_LABEL, statusOf, STREAM_LABEL, typeOf, uptimeTone,
+  categoryOf, DEVICES, DEV_LOCAIS, TYPES, KIND_ICON, KIND_LABEL, STATUS_LABEL, statusOf, STREAM_LABEL, typeOf, uptimeTone,
   type Device, type Kind, type Situacao, type Status,
 } from './data';
 import { DeviceDrawer } from './DeviceDrawer';
@@ -107,7 +107,13 @@ export function DevicesPage({ screen }: { screen: Screen }) {
   const kindCount = (k: 'all' | Kind) => devs.filter((d) => k === 'all' || d.kind === k).length;
   const camsAll = devs.filter((d) => d.kind === 'camera' && d.situacao !== 'inativo');
   const camsLive = camsAll.filter((d) => d.stream === 'live').length;
-  const licensed = devs.filter((d) => d.situacao !== 'inativo').length;
+  // Atalho "ver sem vídeo" na caixa de câmeras: liga e desliga o filtro, voltando à visão anterior.
+  const noVideo = kind === 'camera' && f.stream.length === 1 && f.stream[0] === 'sem';
+  const [prevKind, setPrevKind] = useState<'all' | Kind>('all');
+  const toggleNoVideo = () => {
+    if (noVideo) { setF({ ...f, stream: [] }); setKind(prevKind); }
+    else { setPrevKind(kind); setKind('camera'); setQuick('all'); setF({ ...EMPTY, stream: ['sem'] }); }
+  };
   const nFilters = Object.values(f).reduce((n, a) => n + a.length, 0);
   const anyFilter = nFilters > 0 || q.trim() !== '' || quick !== 'all';
   const open = openId ? devs.find((d) => d.id === openId) ?? null : null;
@@ -224,8 +230,7 @@ export function DevicesPage({ screen }: { screen: Screen }) {
             </div>
             <div className="dv-meters">
               <Meter label="Câmeras com vídeo" value={camsLive} total={camsAll.length} tone={camsLive < camsAll.length ? 'warn' : 'ok'}
-                action={camsLive < camsAll.length ? { label: 'Ver sem vídeo', run: () => { setKind('camera'); setQuick('all'); setF({ ...EMPTY, stream: ['sem'] }); } } : undefined} />
-              <Meter label="Licenças em uso" value={licensed} total={LICENSES} tone="info" />
+                toggle={camsLive < camsAll.length || noVideo ? { on: noVideo, offLabel: 'Ver sem vídeo', onLabel: 'Ver todas', run: toggleNoVideo } : undefined} />
             </div>
           </section>
 
@@ -435,17 +440,24 @@ export function DevicesPage({ screen }: { screen: Screen }) {
 
 /* ───────────── peças da página ───────────── */
 
-function Meter({ label, value, total, tone, action }: { label: string; value: number; total: number; tone: 'ok' | 'warn' | 'info'; action?: { label: string; run: () => void } }) {
+function Meter({ label, value, total, tone, toggle }: { label: string; value: number; total: number; tone: 'ok' | 'warn' | 'info'; toggle?: { on: boolean; offLabel: string; onLabel: string; run: () => void } }) {
   const pct = total ? Math.round((value / total) * 100) : 0;
-  return (
-    <div className="dv-meter">
-      <div className="dv-meter__top">
+  const body = (
+    <>
+      <span className="dv-meter__top">
         <span>{label}</span>
-        {action && <button type="button" className="dv-link" onClick={action.run}>{action.label}</button>}
-      </div>
-      <div className="dv-meter__val"><b>{value}</b><span>/ {total}</span><em>{pct}%</em></div>
-      <div className={`dv-meter__bar is-${tone}`} role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={total}><i style={{ width: `${pct}%` }} /></div>
-    </div>
+        {toggle && <span className="dv-link">{toggle.on ? <><Icon name="close" size={12} />{toggle.onLabel}</> : toggle.offLabel}</span>}
+      </span>
+      <span className="dv-meter__val"><b>{value}</b><span>/ {total}</span><em>{pct}%</em></span>
+      <span className={`dv-meter__bar is-${tone}`} role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={total}><i style={{ width: `${pct}%` }} /></span>
+    </>
+  );
+  if (!toggle) return <div className="dv-meter">{body}</div>;
+  return (
+    <CardBtn hint={toggle.on ? 'Voltar a todas as câmeras' : 'Mostrar só as câmeras sem vídeo'} aria-pressed={toggle.on}
+      className={`dv-meter is-btn${toggle.on ? ' is-on' : ''}`} onClick={toggle.run}>
+      {body}
+    </CardBtn>
   );
 }
 

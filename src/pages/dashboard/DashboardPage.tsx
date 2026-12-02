@@ -210,8 +210,6 @@ export function DashboardPage({ screen }: { screen: Screen }) {
   const openOcc = OCCS.filter((o) => o.stage === 'nova' || o.stage === 'despachada' || o.stage === 'no_local')
     .sort((a, b) => PRIO_RANK[a.prio] - PRIO_RANK[b.prio] || b.at - a.at);
   const lateN = openOcc.filter((o) => late(o, NOW)).length;
-  const engs = ENGINES.filter((e) => engState(e) !== 'unconfigured');
-  const engUp = engs.filter((e) => engState(e) === 'up').length;
   const sAll = useMemo(() => hourly().map((d) => d.n), []);
   const sHot = useMemo(() => hourly((a) => KIND[a.kind].prio === 'alta').map((d) => d.n), []);
   const hot24 = sHot.reduce((a, b) => a + b, 0);
@@ -269,9 +267,6 @@ export function DashboardPage({ screen }: { screen: Screen }) {
           <Kpi icon="camera" label="Câmeras no ar" value="" className="is-gauge"
             sub={offCams.length ? <>{offCams.length} fora do ar<br />mais antiga: {hb(offCams[0].dev.hb).replace(' 0 min', '')}</> : 'todas no ar'}
             viz={<Gauge value={onCount} total={cams.length} caption={`${Math.round((onCount / cams.length) * 100)}% no ar`} />} onClick={() => nav('/dispositivos')} />
-          <Kpi icon="server" label="Engines no ar" value={`${engUp}/${engs.length}`} tone={engs.length - engUp ? 'warn' : 'ok'}
-            sub={`${engs.length - engUp} com problema`}
-            viz={<span className="pd-pips">{engs.map((e) => <i key={e.slug} className={`is-${engState(e)}`} />)}</span>} onClick={() => nav('/engines')} />
         </div>
 
         <div className="pd-grid">
