@@ -2,7 +2,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Badge, Button, Icon, PageHeader, Select, Switch } from '../../ds/components';
 import type { IconName } from '../../ds/icons/icons';
 import type { Screen } from '../../navigation';
-import { CLIENT_NAME } from '../../navigation';
 import { useUi } from '../../lib/useUi';
 import { storage } from '../../lib/storage';
 import '../devices/devices.css';
@@ -18,7 +17,7 @@ type Values = {
   notifyAlerts: boolean;
   notifyOccurrences: boolean;
 };
-type SectionId = 'identificacao' | 'exportacao' | 'regional' | 'privacidade' | 'notificacoes';
+type SectionId = 'exportacao' | 'regional' | 'privacidade' | 'notificacoes';
 type Section = { id: SectionId; label: string; icon: IconName; description: string; fields: (keyof Values)[] };
 
 const DEFAULTS: Values = {
@@ -48,7 +47,6 @@ const RETENTION = [
 ];
 
 const SECTIONS: Section[] = [
-  { id: 'identificacao', label: 'Identificação', icon: 'idcard', description: 'Dados do cliente nesta plataforma.', fields: [] },
   { id: 'exportacao', label: 'Exportação de dados', icon: 'download', description: 'Cópia dos dados do cliente em formato aberto.', fields: [] },
   { id: 'regional', label: 'Regional', icon: 'clock', description: 'Fuso horário e formato de data usados nas telas e relatórios.', fields: ['timezone', 'dateFormat'] },
   { id: 'privacidade', label: 'Dados e privacidade', icon: 'lock', description: 'Por quanto tempo as imagens ficam guardadas e como são tratadas.', fields: ['retention', 'anonymize'] },
@@ -82,7 +80,7 @@ export function SettingsPage({ screen }: { screen: Screen }) {
   const [draft, setDraft] = useState<Values>(saved);
   const [sec, setSec] = useState<SectionId>(() => {
     const s = storage.get(KEY_SEC) as SectionId | null;
-    return SECTIONS.some((x) => x.id === s) ? s! : 'identificacao';
+    return SECTIONS.some((x) => x.id === s) ? s! : 'exportacao';
   });
   const [touched, setTouched] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -110,7 +108,6 @@ export function SettingsPage({ screen }: { screen: Screen }) {
 
   const summary = (id: SectionId) => {
     switch (id) {
-      case 'identificacao': return CLIENT_NAME;
       case 'exportacao': return 'ZIP · JSON e CSV';
       case 'regional': return `${labelOf(TIMEZONES, draft.timezone).replace(/ \(.*\)/, '')} · ${labelOf(DATE_FORMATS, draft.dateFormat)}`;
       case 'privacidade': return `Imagens por ${labelOf(RETENTION, draft.retention)}`;
@@ -153,14 +150,6 @@ export function SettingsPage({ screen }: { screen: Screen }) {
               </header>
 
               <div className="st-panel__body">
-                {sec === 'identificacao' && (
-                  <>
-                    <Row label="Cliente"><span className="st-ro">UniBrasil Centro Universitário</span></Row>
-                    <Row label="Plano"><span className="st-ro is-empty">Não informado</span></Row>
-                    <p className="st-note"><Icon name="lock" size={14} />Dados da sessão, somente leitura. A edição do cliente é feita no Console, pelo operador da plataforma.</p>
-                  </>
-                )}
-
                 {sec === 'exportacao' && (
                   <Row label="Exportar dados" hint="Pacote em formato aberto (JSON e CSV) com usuários, pessoas, regras, configuração das câmeras e alertas, para portabilidade (LGPD, art. 18).">
                     <Button icon={exporting ? 'refresh' : 'download'} className={exporting ? 'is-spin' : undefined} disabled={exporting} onClick={exportZip}>{exporting ? 'Gerando…' : 'Exportar (ZIP)'}</Button>

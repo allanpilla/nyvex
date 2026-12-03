@@ -7,7 +7,7 @@ import { useUi } from '../../lib/useUi';
 import { norm } from '../devices/parts';
 import { FilterToggle, SortButton } from '../devices/tableModel';
 import {
-  ago, build, dur, hm, inStage, KIND_ICON, KIND_LABEL, late, ME, MINUTE, nextCode, PRIO_LABEL, PRIO_RANK, STAGE_HINT, STAGE_LABEL, STAGES, TEAM_ICON, TEAMS,
+  ago, build, dur, hm, inStage, KIND_ICON, KIND_LABEL, late, ME, MINUTE, nextCode, noteTitle, PRIO_LABEL, PRIO_RANK, STAGE_HINT, STAGE_LABEL, STAGES, TEAM_ICON, TEAMS,
   type Kind, type Occ, type Prio, type Stage,
 } from './data';
 import { NewOccDrawer, OccDrawer, PrioTag, type Move, type NewOcc } from './OccDrawer';
@@ -351,7 +351,7 @@ export function OccurrencesPage({ screen, tabs, onAlerts, queue = QUEUE }: { scr
               : open && <OccDrawer key={open.id + (startForm ?? '')} o={open} all={list} now={now} busy={busy} startForm={startForm}
                 onClose={() => { setOpenId(null); setStartForm(null); }}
                 onMove={(m) => move(open.id, m)}
-                onNote={(t) => { patch(open.id, (o) => ({ ...o, updated: Date.now(), events: [{ at: Date.now(), who: ME, what: 'Nota', note: t, kind: 'note' }, ...o.events] })); }}
+                onNote={(t) => { patch(open.id, (o) => ({ ...o, updated: Date.now(), events: [{ at: Date.now(), who: ME, what: noteTitle(o.stage), note: t, kind: 'note' }, ...o.events] })); }}
                 onAdd={(p) => { patch(open.id, (o) => ({ ...o, parties: [...o.parties, p], updated: Date.now(), events: [{ at: Date.now(), who: ME, what: `${p.kind === 'pessoa' ? 'Pessoa' : p.kind === 'veiculo' ? 'Veículo' : 'Objeto'} adicionado`, note: p.label, kind: 'add' }, ...o.events] })); toast('Adicionado à ocorrência'); }}
                 onOpen={(id) => { setStartForm(null); setOpenId(id); }} toast={toast} />}
           </div>

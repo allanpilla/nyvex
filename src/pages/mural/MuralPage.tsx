@@ -596,10 +596,10 @@ export function MuralPage({ screen }: { screen: Screen }) {
                 <IconButton icon="arrowRight" label="Próxima página" tipPlace="bottom" disabled={pages < 2} onClick={() => setPage((cur + 1) % pages)} />
               </div>
               <Button icon={patrol ? 'pause' : 'play'} className={patrol ? 'is-active' : undefined} onClick={() => {
-                if (!patrol && pages < 2) return toast('A patrulha alterna páginas: adicione mais câmeras ou use um layout menor');
+                if (!patrol && pages < 2) return toast('O mural dinâmico alterna páginas: adicione mais câmeras ou use um layout menor');
                 setPatrol(!patrol);
               }}>
-                {patrol ? 'Pausar patrulha' : 'Patrulha'}
+                {patrol ? 'Pausar mural dinâmico' : 'Mural dinâmico'}
               </Button>
               <Button icon="bookmark" onClick={(e) => setPresetBtn(presetBtn ? null : e.currentTarget)}>Presets</Button>
               <IconButton icon="expand" label="Tela cheia" tipPlace="bottom" onClick={() => wallRef.current?.requestFullscreen?.()} />

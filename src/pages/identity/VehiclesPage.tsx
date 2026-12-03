@@ -7,8 +7,8 @@ import type { Screen } from '../../navigation';
 import { useUi } from '../../lib/useUi';
 import { copy, norm } from '../devices/parts';
 import { FilterToggle, SortButton } from '../devices/tableModel';
-import { ageText, buildPeople, buildVehicles, camLabel, D, fmtTime, NOW, RISK_LABEL, V_STATUS, vDesc, vRisk, type Risk, type Vehicle, type VStatus } from './data';
-import { CardBtn, Chip, Plate, RiskTag, Spark, Th, ThPlain, VStatusDot } from './parts';
+import { ageText, buildPeople, buildVehicles, camLabel, D, fmtDay, fmtTime, NOW, RISK_LABEL, V_STATUS, vDesc, vRisk, type Vehicle, type VStatus } from './data';
+import { CardBtn, Chip, Plate, Th, VStatusDot } from './parts';
 import { MonitorVehicle, plateMatch, VehicleDrawer, VehicleForm } from './VehicleDrawer';
 import '../devices/devices.css';
 import '../locations/locations.css';
@@ -19,11 +19,11 @@ type FKey = 'status' | 'type' | 'brand' | 'color' | 'interest' | 'source';
 type Filters = Record<FKey, string[]>;
 const EMPTY: Filters = { status: [], type: [], brand: [], color: [], interest: [], source: [] };
 type Quick = 'all' | 'ativo' | 'interesse' | 'bloqueado' | 'inativo';
-type SortKey = 'recent' | 'plate' | 'events' | 'risk' | 'status';
-const SORT_OPTS: [SortKey, string][] = [['recent', 'Mais recentes'], ['plate', 'Placa'], ['events', 'Passagens'], ['risk', 'Risco'], ['status', 'Status']];
-const RISK_N: Record<Risk, number> = { baixo: 0, medio: 1, alto: 2 };
+type SortKey = 'recent' | 'plate' | 'owner' | 'until' | 'status';
+const SORT_OPTS: [SortKey, string][] = [['recent', 'Última passagem'], ['plate', 'Placa'], ['owner', 'Responsável'], ['until', 'Validade'], ['status', 'Situação']];
 const PAGE = 25;
 const PEOPLE = buildPeople();
+const ownerName = (v: Vehicle) => PEOPLE.find((p) => p.id === v.owner)?.name ?? '~';
 const lastAt = (v: Vehicle) => v.passes[0]?.at ?? 0;
 const ev30 = (v: Vehicle) => v.passes.filter((p) => NOW - p.at < 30 * D).length;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
@@ -79,8 +79,8 @@ export function VehiclesPage({ screen }: { screen: Screen }) {
   const base = useMemo(() => list.filter((v) => matches(v, f) && (!nq || plateMatch(v, nq) || norm(PEOPLE.find((p) => p.id === v.owner)?.name ?? '').includes(nq))), [list, f, nq]); // eslint-disable-line react-hooks/exhaustive-deps
   const hits = useMemo(() => base.filter((v) => quickMatch(quick, v)), [base, quick]); // eslint-disable-line react-hooks/exhaustive-deps
   const rows = useMemo(() => [...hits].sort((a, b) => {
-    const r = sort.k === 'plate' ? a.plate.localeCompare(b.plate) : sort.k === 'recent' ? lastAt(a) - lastAt(b) || a.created - b.created : sort.k === 'events' ? ev30(a) - ev30(b)
-      : sort.k === 'risk' ? RISK_N[vRisk(a)] - RISK_N[vRisk(b)] : a.status.localeCompare(b.status);
+    const r = sort.k === 'plate' ? a.plate.localeCompare(b.plate) : sort.k === 'recent' ? lastAt(a) - lastAt(b) || a.created - b.created
+      : sort.k === 'owner' ? ownerName(a).localeCompare(ownerName(b)) : sort.k === 'until' ? (a.until ?? Infinity) - (b.until ?? Infinity) : a.status.localeCompare(b.status);
     return r * sort.dir || a.plate.localeCompare(b.plate);
   }), [hits, sort]);
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
@@ -90,7 +90,6 @@ export function VehiclesPage({ screen }: { screen: Screen }) {
   const anyFilter = Object.values(f).some((a) => a.length) || !!nq || quick !== 'all';
   const nF = F_GROUPS.filter((g) => f[g.key].length).length;
   const count = (k: Quick) => base.filter((v) => quickMatch(k, v)).length;
-  const incomplete = list.filter((v) => !v.brand).length;
   const openV = open ? list.find((v) => v.id === open.id) ?? null : null;
 
   const toggleF = (k: FKey, v: string) => setF((o) => ({ ...o, [k]: o[k].includes(v) ? o[k].filter((x) => x !== v) : [...o[k], v] }));
@@ -134,7 +133,7 @@ export function VehiclesPage({ screen }: { screen: Screen }) {
           icon="car"
           actions={
             <>
-              <Button icon="download" onClick={() => exportCsv(rows)}>Exportar</Button>
+              <Button icon="upload" onClick={() => exportCsv(rows)}>Exportar</Button>
               <Button variant="primary" icon="plus" onClick={() => setForm({})}>Cadastrar veículo</Button>
             </>
           }
@@ -155,13 +154,6 @@ export function VehiclesPage({ screen }: { screen: Screen }) {
                   </CardBtn>
                 );
               })}
-            </div>
-            <div className="dv-meters">
-              <button type="button" className="dv-meter id-meter" onClick={() => { setF({ ...EMPTY, brand: ['none'] }); setShowF(true); }}>
-                <div className="dv-meter__top"><span>Cadastro completo</span></div>
-                <div className="dv-meter__val"><b>{list.length - incomplete}</b><span>de {list.length}</span><em>{incomplete} sem marca</em></div>
-                <div className="dv-meter__bar is-info"><i style={{ width: `${((list.length - incomplete) / Math.max(1, list.length)) * 100}%` }} /></div>
-              </button>
             </div>
           </section>
 
@@ -208,11 +200,10 @@ export function VehiclesPage({ screen }: { screen: Screen }) {
                     onChange={() => setSel((s) => { const n = new Set(s); shown.forEach((v) => (allOn ? n.delete(v.id) : n.add(v.id))); return n; })} />
                 </span>
                 <Th k="plate" sort={sort} onSort={sortBy} cls="dv-c--name">Veículo</Th>
-                <Th k="recent" sort={sort} onSort={sortBy} cls="id-c--last">Último avistamento</Th>
-                <ThPlain cls="id-c--intel">Inteligência</ThPlain>
-                <Th k="events" sort={sort} onSort={sortBy} cls="id-c--ev">Passagens · 14 dias</Th>
-                <Th k="risk" sort={sort} onSort={sortBy} cls="id-c--risk">Risco</Th>
-                <Th k="status" sort={sort} onSort={sortBy} cls="id-c--st">Status</Th>
+                <Th k="owner" sort={sort} onSort={sortBy} cls="id-c--owner">Responsável</Th>
+                <Th k="until" sort={sort} onSort={sortBy} cls="id-c--until">Validade</Th>
+                <Th k="status" sort={sort} onSort={sortBy} cls="id-c--st">Situação</Th>
+                <Th k="recent" sort={sort} onSort={sortBy} cls="id-c--last">Última passagem</Th>
                 <span className="dv-c dv-c--act" role="columnheader"><span className="nx-sr">Ações</span></span>
               </div>
               {shown.map((v) => (
@@ -252,7 +243,7 @@ export function VehiclesPage({ screen }: { screen: Screen }) {
             <Button icon="check" disabled={!selV.some((v) => v.status !== 'ativo')} onClick={() => setStatus({ ids: selV.filter((v) => v.status !== 'ativo').map((v) => v.id), to: 'ativo' })}>Ativar</Button>
             <Button icon="pause" disabled={!selV.some((v) => v.status !== 'inativo')} onClick={() => setStatus({ ids: selV.filter((v) => v.status !== 'inativo').map((v) => v.id), to: 'inativo' })}>Inativar</Button>
             <Button icon="lock" disabled={!selV.some((v) => v.status !== 'bloqueado')} onClick={() => setStatus({ ids: selV.filter((v) => v.status !== 'bloqueado').map((v) => v.id), to: 'bloqueado' })}>Bloquear</Button>
-            <Button icon="download" onClick={() => exportCsv(selV)}>Exportar</Button>
+            <Button icon="upload" onClick={() => exportCsv(selV)}>Exportar</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
           </div>
@@ -316,7 +307,7 @@ export function VehiclesPage({ screen }: { screen: Screen }) {
               toast('Veículo atualizado');
             } else {
               const id = `v-${d.plate.toLowerCase()}`;
-              setList((l) => [{ id, ...d, status: 'ativo', interest: false, passes: [], intel: 0, created: NOW, source: 'Cadastro' }, ...l]);
+              setList((l) => [{ id, ...d, status: 'ativo', interest: false, passes: [], intel: 0, created: NOW, source: 'Cadastro', until: d.owner ? NOW + 365 * D : null }, ...l]);
               setSort({ k: 'recent', dir: -1 });
               setOpen({ id });
               toast(`${d.plate} cadastrado`);
@@ -354,8 +345,10 @@ function normQ(q: string) { const t = q.trim(); return /^[a-z]{3}-?\d/i.test(t) 
 type RowProps = { v: Vehicle; sel: boolean; open: boolean; onSel: (v: boolean) => void; onOpen: () => void; onMonitor: () => void; onEdit: () => void; onMore: (el: HTMLElement) => void };
 function Row({ v, sel, open, onSel, onOpen, onMonitor, onEdit, onMore }: RowProps) {
   const last = v.passes[0];
-  const n14 = v.passes.filter((p) => NOW - p.at < 14 * D).length;
   const desc = vDesc(v);
+  const owner = PEOPLE.find((p) => p.id === v.owner);
+  const expired = v.until != null && v.until < NOW;
+  const soon = v.until != null && !expired && v.until - NOW < 30 * D;
   return (
     <div role="row" tabIndex={0} aria-selected={sel}
       className={`dv-tr${sel ? ' is-sel' : ''}${open ? ' is-open' : ''}${v.status === 'inativo' ? ' is-inactive' : ''}`}
@@ -369,13 +362,18 @@ function Row({ v, sel, open, onSel, onOpen, onMonitor, onEdit, onMore }: RowProp
           <span className={desc === 'Não especificado' ? 'is-none' : undefined}>{desc}</span>
         </span>
       </span>
-      <span className="dv-c id-c--last" role="cell">
-        {last ? <span className="dv-two"><b>{ageText(last.at)} <span className="id-time">{fmtTime(last.at)}</span></b><span className="id-cam"><Icon name="camera" size={12} />{camLabel(last.camId)}</span></span> : <span className="lc-none">Nenhum avistamento</span>}
+      <span className="dv-c id-c--owner" role="cell">
+        {owner ? <span className="dv-two"><b>{owner.name}</b><span>{v.fleet ?? 'Responsável pelo veículo'}</span></span> : <span className="lc-none">Sem responsável</span>}
       </span>
-      <span className="dv-c id-c--intel" role="cell">{v.intel ? <span className="id-intel is-on"><Icon name="nodes" size={14} />{v.intel} {v.intel === 1 ? 'registro' : 'registros'}</span> : <span className="id-intel">Sem sinais</span>}</span>
-      <span className="dv-c id-c--ev" role="cell"><span className="id-ev"><b>{n14}</b><Spark times={v.passes.map((p) => p.at)} now={NOW} /></span></span>
-      <span className="dv-c id-c--risk" role="cell"><RiskTag r={vRisk(v)} /></span>
+      <span className="dv-c id-c--until" role="cell">
+        {v.until != null
+          ? <span className="dv-two"><b className={expired ? 'id-until is-bad' : soon ? 'id-until is-warn' : 'id-until'}>{fmtDay(v.until)}</b><span>{expired ? 'Vencida' : soon ? 'Vence em breve' : 'Válida'}</span></span>
+          : <span className="lc-none">Sem validade</span>}
+      </span>
       <span className="dv-c id-c--st" role="cell"><VStatusDot s={v.status} /></span>
+      <span className="dv-c id-c--last" role="cell">
+        {last ? <span className="dv-two"><b>{ageText(last.at)} <span className="id-time">{fmtTime(last.at)}</span></b><span className="id-cam"><Icon name="camera" size={12} />{camLabel(last.camId)}</span></span> : <span className="lc-none">Nenhuma passagem</span>}
+      </span>
       <span className="dv-c dv-c--act" role="cell" onClick={(e) => e.stopPropagation()}>
         <IconButton icon="eye" label={v.interest ? 'Deixar de monitorar' : 'Monitorar veículo'} onClick={onMonitor} tipPlace="top" className={v.interest ? 'is-active' : undefined} />
         <IconButton icon="edit" label="Editar" onClick={onEdit} tipPlace="top" />

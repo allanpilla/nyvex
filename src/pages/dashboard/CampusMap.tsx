@@ -42,6 +42,8 @@ type Props = {
   view: View;
   moving: boolean;
   heat: boolean;
+  /** Pontos do mapa de calor: um por local, com o peso somado das câmeras que têm o analítico ligado. */
+  heatPts: { lng: number; lat: number; w: number }[];
   onMoved: (id: string, lngLat: [number, number]) => void;
   /** muda a cada pedido de "localizar no mapa" */
   focus: { id: string; n: number } | null;
@@ -59,7 +61,7 @@ function pinEl(c: MapCam) {
 }
 
 /** Mapa tático 3D do campus: satélite + prédios extrudados + pins das câmeras. */
-export function CampusMap({ cams, visible, selected, onSelect, view, moving, heat, onMoved, focus, popup, children }: Props) {
+export function CampusMap({ cams, visible, selected, onSelect, view, moving, heat, heatPts, onMoved, focus, popup, children }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markers = useRef<Record<string, Marker>>({});
@@ -121,10 +123,10 @@ export function CampusMap({ cams, visible, selected, onSelect, view, moving, hea
     if (!m || !ready) return;
     (m.getSource('heat') as maplibregl.GeoJSONSource).setData({
       type: 'FeatureCollection',
-      features: cams.filter((c) => c.alerts24 > 0).map((c) => ({ type: 'Feature', properties: { w: c.alerts24 }, geometry: { type: 'Point', coordinates: [c.lng, c.lat] } })),
+      features: heatPts.map((p) => ({ type: 'Feature', properties: { w: p.w }, geometry: { type: 'Point', coordinates: [p.lng, p.lat] } })),
     });
     m.setLayoutProperty('heat', 'visibility', heat ? 'visible' : 'none');
-  }, [cams, heat, ready]);
+  }, [heatPts, heat, ready]);
 
   useEffect(() => { map.current?.easeTo({ ...CAMERA[view], duration: 700 }); }, [view]);
 

@@ -151,7 +151,6 @@ export function PairDrawer({ pair, enc, places, period, others, onOpenPair, onCl
 
       {more && (
         <Menu anchor={more} onClose={() => setMore(null)}>
-          {(a.kind === 'pessoa' || b.kind === 'pessoa') && <NavItem role="menuitem" icon="people" label="Cadastrar pessoa" onClick={() => { setMore(null); toast('Abre o cadastro de pessoa com a face · simulado no protótipo'); }} />}
           {(a.kind === 'veiculo' || b.kind === 'veiculo') && <NavItem role="menuitem" icon="car" label="Cadastrar veículo" onClick={() => { setMore(null); toast('Abre o cadastro de veículo com a placa · simulado no protótipo'); }} />}
           <div className="nx-menu__sep" />
           <NavItem role="menuitem" icon="ocor" label="Registrar ocorrência" onClick={() => { setMore(null); toast('Abre uma nova ocorrência com os encontros anexados · simulado no protótipo'); }} />

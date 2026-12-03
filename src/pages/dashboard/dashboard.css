@@ -370,11 +370,11 @@
 .pd-gauge__v strong { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; color: var(--nx-text-main); font-variant-numeric: tabular-nums; }
 .pd-gauge__v strong small { font-size: 12px; font-weight: 500; color: var(--nx-text-soft); margin-left: 1px; }
 .pd-gauge__v em { font-style: normal; font-size: 10.5px; color: var(--nx-text-soft); margin-top: 3px; }
-.pd-kpis { grid-template-columns: 1.6fr 1fr 1.25fr 1.4fr 1fr; }
+.pd-kpis { grid-template-columns: 1.6fr 1fr 1.25fr 1.4fr; }
 .pd-kpi.is-gauge .pd-kpi__go { display: grid; left: auto; right: 10px; top: 10px; bottom: auto; }
 @media (max-width: 1400px) {
-  .pd-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .pd-kpi.is-hero { grid-column: span 2; }
+  .pd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pd-kpi.is-hero { grid-column: auto; }
 }
 @media (max-width: 720px) { .pd-kpis { grid-template-columns: minmax(0, 1fr); } .pd-kpi.is-hero { grid-column: auto; } }
 /* medidor maior, ocupando a altura do card */

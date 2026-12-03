@@ -11,7 +11,7 @@
 
 /* Resumo */
 .dv-sum { display: flex; gap: 8px; align-items: stretch; }
-.dv-cards { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.dv-cards { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .dv-card { min-width: 0; text-align: left; padding: 10px 12px; border-radius: var(--nx-radius-lg); border: 1px solid var(--nx-stroke); display: flex; flex-direction: column; justify-content: center; gap: 2px; transition: background .12s, border-color .12s; }
 .dv-card:hover { background: var(--nx-bg-hover); }
 .dv-card.is-on { background: var(--nx-bg-hover); border-color: var(--nx-bg-badge); box-shadow: inset 0 0 0 1px var(--nx-bg-badge); }
@@ -32,7 +32,12 @@
 .dv-meter__val b { font-size: 22px; line-height: 28px; font-weight: 500; }
 .dv-meter__val span { font-size: 13px; color: var(--nx-text-soft); }
 .dv-meter__val em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--nx-text-soft); }
-.dv-meter__bar { height: 4px; border-radius: 99px; background: var(--nx-bg-badge); overflow: hidden; margin-top: 4px; }
+.dv-meter.is-btn { text-align: left; transition: background .12s, border-color .12s; }
+.dv-meter.is-btn:hover { background: var(--nx-bg-hover); }
+.dv-meter.is-btn:hover .dv-link { text-decoration: underline; }
+.dv-meter.is-on { background: var(--nx-bg-hover); border-color: var(--nx-bg-badge); box-shadow: inset 0 0 0 1px var(--nx-bg-badge); }
+.dv-meter .dv-link { display: inline-flex; align-items: center; gap: 4px; }
+.dv-meter__bar { display: block; height: 4px; border-radius: 99px; background: var(--nx-bg-badge); overflow: hidden; margin-top: 4px; }
 .dv-meter__bar i { display: block; height: 100%; border-radius: inherit; transition: width .3s var(--nx-ease); }
 .dv-meter__bar.is-ok i { background: var(--nx-success); }
 .dv-meter__bar.is-warn i { background: #f2ae40; }

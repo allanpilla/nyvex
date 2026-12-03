@@ -4,18 +4,18 @@ import { Alert, Badge, Button, Checkbox, Combobox, ConfirmDialog, DateTimePicker
 import { useUi } from '../../lib/useUi';
 import { copy } from '../devices/parts';
 import {
-  ageText, expiryText, fmtDT, isExpired, MATCH_LABEL, pending, REGISTERED, STATE_LABEL, THRESHOLDS,
+  ageText, expiryText, fmtDT, isExpired, MATCH_LABEL, REGISTERED, STATE_LABEL,
   type MatchStatus, type Watchlist, type WlMatch,
 } from './data';
 
 type Tab = 'pessoas' | 'veiculos' | 'atividade' | 'sobre';
-type Props = { w: Watchlist; onClose: () => void; onEdit: () => void; onToggle: () => void; onExport: () => void; onChange: (fn: (w: Watchlist) => Watchlist) => void };
+type Props = { w: Watchlist; onClose: () => void; onEdit: () => void; onToggle: () => void; onExport: () => void; onFinish: () => void; onChange: (fn: (w: Watchlist) => Watchlist) => void };
 
 /**
  * Gestão da lista (a página de detalhe do sistema atual, agora num painel flutuante):
  * Pessoas, Veículos, Atividade e Sobre (o antigo bloco “Contexto”).
  */
-export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChange }: Props) {
+export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onFinish, onChange }: Props) {
   const { toast } = useUi();
   const nav = useNavigate();
   const [tab, setTab] = useState<Tab>('pessoas');
@@ -24,6 +24,7 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChan
   const [remove, setRemove] = useState<{ kind: 'p' | 'v'; id: string; label: string } | null>(null);
   const [spin, setSpin] = useState(false);
   const on = w.state === 'ativa';
+  const done = w.state === 'finalizada';
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -43,7 +44,7 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChan
   };
   const review = (m: WlMatch, status: MatchStatus) => {
     onChange((x) => ({ ...x, matches: x.matches.map((y) => (y.id === m.id ? { ...y, status } : y)) }));
-    toast(status === 'confirmado' ? 'Match revisado: procede' : 'Match revisado: descartado');
+    toast(status === 'confirmado' ? 'Match marcado como procede' : 'Match descartado');
   };
 
   return (
@@ -52,35 +53,40 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChan
         <span className={`dv-kind is-lg wl-kind is-${w.state}`}><Icon name="eye" size={20} /></span>
         <div className="dv-drawer__title">
           <h2>{w.name}</h2>
-          <p>Watchlist · {STATE_LABEL[w.state]} · atualizada {ageText(w.updated)}</p>
+          <p>{STATE_LABEL[w.state]} · atualizada {ageText(w.updated)}</p>
         </div>
         <IconButton icon="close" label="Fechar painel" shortcut="Esc" onClick={onClose} tipPlace="bottom" />
       </header>
 
       <div className="dv-drawer__acts">
-        <Button icon={on ? 'pause' : 'play'} variant={on ? undefined : 'primary'} onClick={onToggle}>{on ? 'Pausar lista' : 'Ativar lista'}</Button>
-        <Button icon="edit" onClick={onEdit}>Editar</Button>
+        {!done && <Button icon={on ? 'pause' : 'play'} variant={on ? undefined : 'primary'} onClick={onToggle}>{on ? 'Pausar lista' : 'Ativar lista'}</Button>}
+        {!done && <Button icon="edit" onClick={onEdit}>Editar</Button>}
         <span className="dv-tools__sp" />
         <IconButton icon="refresh" label="Atualizar" className={spin ? 'is-spin' : undefined} onClick={() => { setSpin(true); setTimeout(() => setSpin(false), 600); }} tipPlace="bottom" />
         <IconButton icon="more" label="Mais ações" onClick={(e) => setMore(more ? null : e.currentTarget)} tipPlace="bottom" />
       </div>
 
-      {!on && (
+      {w.state === 'pausada' && (
         <div className="wl-note">
           <Alert type="warning" title="Lista pausada">Os vínculos permanecem cadastrados, mas não geram novos matches por esta lista.</Alert>
+        </div>
+      )}
+      {done && (
+        <div className="wl-note">
+          <Alert type="information" title="Lista finalizada">Não gera mais matches. Fica guardada com os monitorados e o histórico.</Alert>
         </div>
       )}
 
       <div className="wl-kpis">
         <div><span>Pessoas</span><b>{w.people.length}</b></div>
         <div><span>Veículos</span><b>{w.vehicles.length}</b></div>
-        <div><span>Matches</span><b>{w.restricted || !w.matches.length ? '—' : w.matches.length}</b>{pending(w) > 0 && <small className="wl-pend">{pending(w)} para revisar</small>}</div>
+        <div><span>Matches</span><b>{w.restricted || !w.matches.length ? '—' : w.matches.length}</b></div>
       </div>
 
       <Tabs label="Seções" value={tab} onChange={(t) => { setTab(t); setAdding(false); }} className="lc-tabs" options={[
         { value: 'pessoas', label: 'Pessoas', count: w.people.length },
         { value: 'veiculos', label: 'Veículos', count: w.vehicles.length },
-        { value: 'atividade', label: 'Atividade', count: w.restricted ? undefined : pending(w) || undefined },
+        { value: 'atividade', label: 'Atividade', count: w.restricted || !w.matches.length ? undefined : w.matches.length },
         { value: 'sobre', label: 'Sobre' },
       ]} />
 
@@ -89,9 +95,8 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChan
           <section className="dv-sec">
             <div className="dv-sec__head">
               <h3>Pessoas monitoradas</h3>
-              {!adding && <Button icon="plus" onClick={() => setAdding(true)}>Incluir pessoa</Button>}
+              {!adding && !done && <Button icon="plus" onClick={() => setAdding(true)}>Incluir pessoa</Button>}
             </div>
-            <p className="dv-muted">Associações ativas ou expiradas desta lista, com motivo e limiar.</p>
             {adding && (
               <AddPerson taken={w.people.map((p) => p.name)} onCancel={() => setAdding(false)}
                 onAdd={(p) => {
@@ -112,7 +117,7 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChan
                       <span className="dv-name">
                         <b>{p.name}</b>
                         <span className="wl-reason">{p.reason}</span>
-                        <span className="wl-meta">Limiar {p.threshold}% · <em className={exp ? 'is-bad' : expiryText(p.until) === 'vence hoje' ? 'is-warn' : undefined}>{expiryText(p.until)}</em></span>
+                        <span className="wl-meta"><em className={exp ? 'is-bad' : expiryText(p.until) === 'vence hoje' ? 'is-warn' : undefined}>{expiryText(p.until)}</em></span>
                       </span>
                       {exp && <Badge tone="danger">Expirada</Badge>}
                       <Button className="is-danger-ghost wl-out" onClick={() => setRemove({ kind: 'p', id: p.id, label: p.name })}>Retirar</Button>
@@ -156,12 +161,11 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChan
 
         {tab === 'atividade' && (
           <section className="dv-sec">
-            <div className="dv-sec__head"><h3>Atividade vinculada</h3></div>
-            <p className="dv-muted">Amostra dos últimos 100 alertas consultados, não o histórico total da lista.</p>
+            <div className="dv-sec__head"><h3>Matches recentes</h3></div>
             {w.restricted ? (
-              <Empty icon="lock" title="Atividade restrita" text="A leitura de incidentes requer permissão adicional." />
+              <Empty icon="lock" title="Atividade restrita" text="Ver os matches desta lista requer permissão adicional." />
             ) : w.matches.length === 0 ? (
-              <Empty icon="activity" title="Nenhum match nesta amostra" text="A ausência de alertas nesta amostra não equivale a zero histórico." />
+              <Empty icon="activity" title="Nenhum match" text="Quando uma pessoa ou veículo desta lista for detectado, o match aparece aqui." />
             ) : (
               <ul className="wl-matches">
                 {[...w.matches].sort((a, b) => b.at.localeCompare(a.at)).map((m) => (
@@ -173,14 +177,15 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChan
                       <span className="wl-meta">{fmtDT(m.at)} · {ageText(m.at)}</span>
                     </span>
                     <span className="wl-mside">
-                      <span className={`wl-mst is-${m.status}`}><i />{MATCH_LABEL[m.status]}</span>
-                      {m.status === 'pendente' ? (
+                      {m.status !== 'pendente' && <span className={`wl-mst is-${m.status}`}><i />{MATCH_LABEL[m.status]}</span>}
+                      <button type="button" className="dv-link wl-alertlink" onClick={() => nav(`/alertas?alerta=${encodeURIComponent(m.id)}`)}>
+                        <Icon name="external" size={12} />Ver alerta
+                      </button>
+                      {m.status === 'pendente' && (
                         <span className="wl-macts">
                           <Button onClick={() => review(m, 'descartado')}>Descartar</Button>
                           <Button variant="primary" onClick={() => review(m, 'confirmado')}>Procede</Button>
                         </span>
-                      ) : (
-                        <button type="button" className="dv-link" onClick={() => toast('Abrir alerta · simulado no protótipo')}>Ver alerta</button>
                       )}
                     </span>
                   </li>
@@ -203,15 +208,16 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChan
                 <div className="dv-info__row"><dt>ID</dt><dd><button type="button" className="dv-copyval is-mono" onClick={() => copy(w.id, toast, 'ID copiado')}><span>{w.id}</span><Icon name="copy" size={14} /></button></dd></div>
               </dl>
             </section>
-            <Alert type="information" title="Leitura operacional">A ausência de alertas nesta amostra não equivale a zero histórico.</Alert>
           </>
         )}
       </div>
 
       {more && (
         <Menu anchor={more} onClose={() => setMore(null)}>
-          <NavItem role="menuitem" icon="download" label="Exportar monitorados" onClick={() => { setMore(null); onExport(); }} />
+          <NavItem role="menuitem" icon="upload" label="Exportar monitorados" onClick={() => { setMore(null); onExport(); }} />
           <NavItem role="menuitem" icon="copy" label="Copiar ID" onClick={() => { setMore(null); copy(w.id, toast, 'ID copiado'); }} />
+          {!done && <div className="nx-menu__sep" />}
+          {!done && <NavItem role="menuitem" icon="check" label="Finalizar lista" onClick={() => { setMore(null); onFinish(); }} />}
         </Menu>
       )}
 
@@ -228,7 +234,7 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onChan
 function AddPerson({ taken, onCancel, onAdd }: { taken: string[]; onCancel: () => void; onAdd: (p: { name: string; reason: string; threshold: number; until: string | null }) => void }) {
   const [name, setName] = useState<string | null>(null);
   const [reason, setReason] = useState('');
-  const [threshold, setThreshold] = useState(75);
+  const threshold = 75; // limiar padrão do servidor: não é mais escolhido na inclusão
   const [noExp, setNoExp] = useState(true);
   const [until, setUntil] = useState('2027-01-01T00:00');
   const [touched, setTouched] = useState(false);
@@ -253,19 +259,12 @@ function AddPerson({ taken, onCancel, onAdd }: { taken: string[]; onCancel: () =
         {touched && err.reason && <span className="dv-field__h">{err.reason}</span>}
       </label>
       <div className="dv-row">
-        <label className="dv-field">
-          <span className="dv-field__l">Similaridade mínima</span>
-          <select className="nx-select lc-select" value={threshold} onChange={(e) => setThreshold(Number(e.target.value))}>
-            {THRESHOLDS.map((t) => <option key={t} value={t}>{t}%</option>)}
-          </select>
-        </label>
         <div className="dv-field">
-          <span className="dv-field__l">Válido até · Brasília</span>
+          <span className="dv-field__l">Válido até</span>
           {noExp ? <span className="nx-input wl-noexp">Sem vencimento</span> : <DateTimePicker label="Válido até" value={until} onChange={setUntil} />}
           <Checkbox label="Sem vencimento" checked={noExp} onChange={setNoExp}><span className="wl-chk">Sem vencimento</span></Checkbox>
         </div>
       </div>
-      <p className="dv-field__hint">Validade e limiar são conferidos no servidor a cada match. O resultado exige revisão humana.</p>
       <div className="wl-add__foot">
         <Button onClick={onCancel}>Cancelar</Button>
         <Button variant="primary" icon="plus" onClick={submit}>Incluir pessoa</Button>

@@ -133,7 +133,7 @@ export function UsersPage({ screen }: { screen: Screen }) {
   return (
     <div className="dv lc wl us">
       <div className="dv-main">
-        <PageHeader title={screen.label} icon="shield" description="Quem acessa o sistema e o que cada papel pode fazer."
+        <PageHeader title={screen.label} icon="shield"
           actions={tab === 'usuarios'
             ? <Button variant="primary" icon="plus" onClick={newUser}>Novo usuário</Button>
             : <Button variant="primary" icon="plus" onClick={() => setRoleEditor({ label: '' })}>Novo papel</Button>} />
