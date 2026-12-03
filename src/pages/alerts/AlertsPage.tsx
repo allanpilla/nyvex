@@ -12,7 +12,7 @@ import {
   type Alert, type Cat, type Group, type Kind, type Prio, type Status,
 } from './data';
 import { AlertDrawer, type Act, type Form } from './AlertDrawer';
-import { ClipChip, ClipModal } from './Clip';
+import { ClipModal } from './Clip';
 import { OccurrencesPage } from '../occurrences/OccurrencesPage';
 import { build as buildOcc } from '../occurrences/data';
 import '../devices/devices.css';
@@ -28,9 +28,9 @@ const F_GROUPS: { key: FKey; label: string; opts: [string, string][] }[] = [
 ];
 const fLabel = (k: FKey, v: string) => F_GROUPS.find((g) => g.key === k)!.opts.find((o) => o[0] === v)?.[1] ?? v;
 type Quick = 'all' | Cat;
-/** Abas: as três situações e “Encaminhados”, tudo o que você encaminhou (qualquer situação). */
+/** Abas: pendentes, encerrados, “Encaminhados” (tudo o que você encaminhou) e Ocorrências. Reconhecidos viram ocorrência e não têm aba. */
 type View = Status | 'encaminhado' | 'ocorrencias';
-const VIEWS: View[] = ['pendente', 'reconhecido', 'encerrado', 'encaminhado', 'ocorrencias'];
+const VIEWS: View[] = ['pendente', 'encerrado', 'encaminhado', 'ocorrencias'];
 /** Ocorrências ativas (nova, despachada, no local), para o contador da aba. */
 const OCC_ACTIVE = buildOcc(Date.now()).filter((o) => o.stage === 'nova' || o.stage === 'despachada' || o.stage === 'no_local').length;
 type SortKey = 'prio' | 'recent' | 'count';
@@ -66,7 +66,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
   const [rowMenu, setRowMenu] = useState<{ el: HTMLElement; key: string } | null>(null);
   const [bulkFp, setBulkFp] = useState(false);
   const [limit, setLimit] = useState(PAGE);
-  const [paused, setPaused] = useState(false);
+  const paused = false;
   const [now, setNow] = useState(Date.now());
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [spin, setSpin] = useState(false);
@@ -166,12 +166,11 @@ export function AlertsPage({ screen }: { screen: Screen }) {
 
   const cards: { k: Quick; label: string; icon: 'alert' | 'eye' | 'car' | 'shield' | 'activity' | 'people' | 'nosignal'; hint: string }[] = [
     { k: 'all', label: 'Todos', icon: 'alert', hint: 'Todos os alertas desta aba' },
-    { k: 'face', label: 'Watchlist', icon: 'eye', hint: 'Match de face com pessoa de uma watchlist' },
+    { k: 'face', label: 'Pessoas', icon: 'eye', hint: 'Match de face com pessoa de uma lista de observação' },
     { k: 'placa', label: 'Placas', icon: 'car', hint: 'Placa de uma watchlist lida por câmera LPR' },
     { k: 'perimetro', label: 'Perímetro', icon: 'shield', hint: 'Pessoa em área de divisa' },
     { k: 'linha', label: 'Linha', icon: 'activity', hint: 'Cruzamento de linha virtual' },
     { k: 'comport', label: 'Comportamento', icon: 'people', hint: 'Permanência, objeto abandonado, aglomeração e sentido proibido' },
-    { k: 'camera', label: 'Câmeras', icon: 'nosignal', hint: 'Câmera sem vídeo ou com a imagem obstruída' },
   ];
   const allOn = shown.length > 0 && shown.every((g) => sel.has(g.key));
   const someOn = shown.some((g) => sel.has(g.key));
@@ -199,7 +198,6 @@ export function AlertsPage({ screen }: { screen: Screen }) {
         <Tabs label="Situação" value={tab} onChange={changeTab}
           options={[
             { value: 'pendente', label: 'Pendentes', count: counts('pendente') },
-            { value: 'reconhecido', label: 'Reconhecidos', count: counts('reconhecido') },
             { value: 'encerrado', label: 'Encerrados', count: counts('encerrado') },
             { value: 'encaminhado', label: 'Encaminhados', count: counts('encaminhado') },
             { value: 'ocorrencias', label: 'Ocorrências', count: OCC_ACTIVE },
@@ -217,11 +215,8 @@ export function AlertsPage({ screen }: { screen: Screen }) {
           icon="alert"
           actions={
             <>
-              <button type="button" className={`al-live${paused ? ' is-paused' : ''}`} onClick={() => setPaused((p) => !p)} aria-pressed={paused}>
-                <i />{paused ? 'Pausado' : 'Ao vivo'}<span>{paused ? 'Retomar' : 'Pausar'}</span>
-              </button>
               <SoundBtn on={sound} onClick={() => { setSound((v) => !v); toast(sound ? 'Alerta sonoro desativado' : 'Alerta sonoro ativado'); }} />
-              <Button icon="download" onClick={() => exportCsv(groups)}>Exportar</Button>
+              <Button icon="upload" onClick={() => exportCsv(groups)}>Exportar</Button>
             </>
           }
         />
@@ -231,8 +226,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
             <Tabs label="Situação" value={tab} onChange={changeTab}
               options={[
                 { value: 'pendente', label: 'Pendentes', count: counts('pendente') },
-                { value: 'reconhecido', label: 'Reconhecidos', count: counts('reconhecido') },
-                { value: 'encerrado', label: 'Encerrados', count: counts('encerrado') },
+                    { value: 'encerrado', label: 'Encerrados', count: counts('encerrado') },
                 { value: 'encaminhado', label: 'Encaminhados', count: counts('encaminhado') },
                 { value: 'ocorrencias', label: 'Ocorrências', count: OCC_ACTIVE },
               ]} />
@@ -349,7 +343,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
             {(tab === 'pendente' || tab === 'encaminhado') && <Button icon="check" onClick={() => act([...sel], { type: 'ack' })}>Reconhecer</Button>}
             {tab !== 'encerrado' && <Button icon="thumbDown" onClick={() => setBulkFp(true)}>Falso positivo</Button>}
             {(tab === 'encerrado' || tab === 'encaminhado') && <Button icon="replay" onClick={() => act([...sel], { type: 'reopen' })}>Reabrir</Button>}
-            <Button icon="download" onClick={() => exportCsv(groups.filter((g) => sel.has(g.key)))}>Exportar</Button>
+            <Button icon="upload" onClick={() => exportCsv(groups.filter((g) => sel.has(g.key)))}>Exportar</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
           </div>
@@ -408,7 +402,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
             {tab === 'encerrado' && <NavItem role="menuitem" icon="replay" label="Reabrir" onClick={close(() => act([g.key], { type: 'reopen' }))} />}
             <div className="nx-menu__sep" />
             <NavItem role="menuitem" icon="filter" label="Só esta câmera" onClick={close(() => { setF({ ...EMPTY, cam: [g.head.cam] }); setShowF(true); })} />
-            <NavItem role="menuitem" icon="download" label="Exportar" onClick={close(() => exportCsv([g]))} />
+            <NavItem role="menuitem" icon="upload" label="Exportar" onClick={close(() => exportCsv([g]))} />
           </Menu>
         );
       })()}
@@ -522,7 +516,8 @@ function Row({ g, now, tab, fwdView, sel, open, fresh, onSel, onOpen, onAck, onQ
       onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter') onOpen(); if (e.key === ' ') { e.preventDefault(); onSel(!sel); } }}>
       <span className="dv-c dv-c--chk" role="cell"><Checkbox label={`Selecionar ${title(a)}`} checked={sel} onChange={onSel} /></span>
       <span className="dv-c dv-c--name" role="cell">
-        <Thumb a={a} />
+        <button type="button" className="al-thumbbtn" aria-label={a.kind === 'camera' ? `Abrir alerta ${title(a)}` : `Ver o alerta ${title(a)} (clipe de 20 s)`}
+          onClick={(e) => { e.stopPropagation(); if (a.kind === 'camera') onOpen(); else onClip(); }}><Thumb a={a} /></button>
         <span className="dv-name">
           <b>
             {a.kind === 'placa' ? <span className="al-plate">{a.plate}</span> : <span className={a.kind === 'face' && !a.person ? 'al-noname' : undefined}>{target(a)}</span>}
@@ -531,11 +526,10 @@ function Row({ g, now, tab, fwdView, sel, open, fresh, onSel, onOpen, onAck, onQ
           </b>
           <span>{targetSub(a)}</span>
         </span>
-        {a.kind !== 'camera' && <ClipChip onClick={onClip} />}
       </span>
       <span className="dv-c al-c--reason" role="cell"><span className={`al-reason is-${r.tone}`}><Icon name={KIND[a.kind].icon} size={14} />{r.label}</span></span>
       <span className="dv-c al-c--cam" role="cell"><span className="dv-two"><b className={c.name ? undefined : 'al-noname'}>{camName(c)}</b></span></span>
-      <span className="dv-c al-c--when" role="cell"><span className="dv-two"><b title={when(g.last, now)}>{ago(g.last, now)}</b></span></span>
+      <span className="dv-c al-c--when" role="cell"><span className="dv-two"><b title={ago(g.last, now)}>{when(g.last, now)}</b></span></span>
       <span className="dv-c al-c--trail" role="cell">
         {fwdView ? <span className="dv-two"><b>{a.fwdTo}</b><span>{ago(a.fwdAt!, now)} · {a.status === 'pendente' ? 'Aguardando' : a.status === 'reconhecido' ? `Reconhecido por ${a.ackBy}` : 'Encerrado'}</span></span>
           : tab === 'pendente' ? (a.fwdTo ? <span className="dv-two"><b>{a.fwdTo}</b><span>Encaminhado</span></span> : <span className="lc-none">—</span>)

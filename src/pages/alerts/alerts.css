@@ -145,7 +145,7 @@
 .is-t2.dv-tcard .al-table .dv-c--act .al-qa { opacity: 1; }
 .al-reason.is-violet { background: rgba(167, 139, 250, .14); color: #b9a3fb; }
 [data-theme='light'] .al-reason.is-violet { color: #6d4fd8; }
-.dv-cards.al-cards { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.dv-cards.al-cards { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @container dvmain (max-width: 1100px) { .dv-cards.al-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @container dvmain (max-width: 720px) { .dv-cards.al-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .al-acts-row .al-ack { min-width: 124px; justify-content: center; }
@@ -174,3 +174,8 @@
 .al.is-split .al-table.is-fwd .al-c--trail { display: flex; }
 .al.is-split .al-table.is-fwd .al-c--reason, .al.is-split .al-table.is-fwd .al-c--when { display: none; }
 .al.is-split .al-acts-row .al-ack { min-width: 0; }
+
+/* Ícone do alerta na linha: botão que abre o pop-up do alerta (clipe de 20 s). */
+.al-thumbbtn { display: inline-flex; flex: none; padding: 0; border: 0; background: none; border-radius: var(--nx-radius-sm, 8px); cursor: pointer; }
+.al-thumbbtn:hover .al-thumb { outline: 2px solid var(--nx-stroke-strong, rgba(255,255,255,.25)); outline-offset: 1px; }
+.al-thumbbtn:focus-visible { outline: 2px solid var(--nx-focus, #4c8dff); outline-offset: 2px; }
