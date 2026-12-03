@@ -43,10 +43,11 @@
 
 /* Resumo com 6 cartões */
 .id-cards6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.id-cards4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .id-cards5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 @container dvmain (max-width: 1100px) { .id-cards6 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @container dvmain (max-width: 900px) { .id-cards5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@container dvmain (max-width: 560px) { .id-cards6, .id-cards5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container dvmain (max-width: 560px) { .id-cards6, .id-cards5, .id-cards4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* Pílulas de tipo */
 .id-types { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -303,10 +304,13 @@
 .idp-plain li span { font-size: 12px; color: var(--nx-text-soft); }
 
 /* ───────────── Veículos ───────────── */
-.id-vtable .dv-tr { --cols: 40px minmax(220px, 2fr) minmax(170px, 1.4fr) minmax(120px, 1fr) 150px 84px 96px 116px; min-height: 56px; }
-@container (max-width: 1180px) { .id-vtable .dv-tr { --cols: 40px minmax(200px, 2fr) minmax(170px, 1.4fr) 150px 84px 96px 116px; } .id-vtable .id-c--intel { display: none; } }
-@container (max-width: 960px) { .id-vtable .dv-tr { --cols: 40px minmax(200px, 2fr) minmax(170px, 1.4fr) 84px 96px 116px; } .id-vtable .id-c--ev { display: none; } }
-@container (max-width: 720px) { .id-vtable .dv-tr { --cols: 40px minmax(0, 1fr) 96px 116px; } .id-vtable .id-c--last, .id-vtable .id-c--risk { display: none; } }
+.id-vtable .dv-tr { --cols: 40px minmax(220px, 2fr) minmax(170px, 1.4fr) 130px 110px minmax(180px, 1.4fr) 116px; min-height: 56px; }
+.id-until { font-variant-numeric: tabular-nums; }
+.id-until.is-bad { color: var(--nx-danger); }
+.id-until.is-warn { color: var(--nx-warning); }
+@container (max-width: 1100px) { .id-vtable .dv-tr { --cols: 40px minmax(200px, 2fr) minmax(160px, 1.3fr) 120px 110px 116px; } .id-vtable .id-c--last { display: none; } }
+@container (max-width: 860px) { .id-vtable .dv-tr { --cols: 40px minmax(200px, 2fr) 120px 110px 116px; } .id-vtable .id-c--owner { display: none; } }
+@container (max-width: 620px) { .id-vtable .dv-tr { --cols: 40px minmax(0, 1fr) 110px 116px; } .id-vtable .id-c--until { display: none; } }
 @container (max-width: 520px) { .id-vtable .dv-tr { --cols: 36px minmax(0, 1fr) 44px; } .id-vtable .id-c--st { display: none; } .id-vtable .dv-c--act .nx-icon-btn:not(:last-child) { display: none; } }
 .id-vname { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .id-vname > span { font-size: 12px; color: var(--nx-text-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

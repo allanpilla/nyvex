@@ -110,8 +110,6 @@ export function PeoplePage({ screen }: { screen: Screen }) {
     { k: 'monitoradas', label: 'Monitoradas', icon: 'eye', hint: 'Em pelo menos uma lista de observação ativa' },
     { k: 'procuradas', label: 'Procuradas', icon: 'alert', hint: 'Com mandado ou pedido de localização', alarm: true },
     { k: 'bloqueadas', label: 'Bloqueadas', icon: 'lock', hint: 'Acesso negado em todos os recursos' },
-    { k: 'vencidas', label: 'Credenciais vencidas', icon: 'idcard', hint: 'Com cartão, QR ou facial vencido' },
-    { k: 'avencer', label: 'Vencem em 30 dias', icon: 'calendar', hint: 'Credenciais que vencem nos próximos 30 dias' },
   ];
   const typeCount = (id: string) => afterQuick.filter((p) => (id === 'none' ? p.types.length === 0 : p.types.includes(id))).length;
   const allOn = rows.length > 0 && rows.every((p) => sel.has(p.id));
@@ -184,20 +182,19 @@ export function PeoplePage({ screen }: { screen: Screen }) {
       <div className="dv-main">
         <PageHeader
           title={screen.label}
-          description="Cadastro único de pessoas: a base para credenciais, acesso e monitoramento."
+          description="Cadastro único de pessoas, recebido da universidade: a base para credenciais, acesso e monitoramento."
           icon="people"
           actions={
             <>
               <Button icon="idcard" onClick={() => setSheet('tipos')}>Tipos de pessoa</Button>
               <Button icon="faces" onClick={() => setSheet('foto')}>Buscar por foto</Button>
-              <Button variant="primary" icon="plus" onClick={() => setForm({})}>Cadastrar pessoa</Button>
             </>
           }
         />
 
         <div className="dv-body">
           <section className="dv-sum" aria-label="Resumo">
-            <div className="dv-cards id-cards6" role="group" aria-label="Filtrar">
+            <div className="dv-cards id-cards4" role="group" aria-label="Filtrar">
               {cards.map((c) => {
                 const n = count(c.k);
                 const on = quick === c.k;

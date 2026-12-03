@@ -228,6 +228,8 @@ export type Vehicle = {
   id: string; plate: string; type: VType | null; brand: string; model: string; color: string; year: number | null;
   status: VStatus; interest: boolean; interestReason?: string; owner: string | null; fleet?: string;
   passes: VPass[]; intel: number; created: number; source: 'LPR' | 'Cadastro';
+  /** Validade do cadastro do veículo (autorização de acesso). null = sem validade (veículo só lido pela câmera). */
+  until: number | null;
 };
 
 const LPR = [cam('Estacionamento · Cancela Norte'), cam('Estacionamento · Cancela Sul'), cam('Portarias · Portaria 1'), cam('Portarias · Portaria 2')];
@@ -250,7 +252,7 @@ function buildPasses(seed: number, days: number, perDay: [number, number]): VPas
 }
 const one = (seed: number, hAgo: number): VPass[] => { const r = rng(seed); return [{ at: NOW - hAgo * H, camId: LPR[Math.floor(r() * LPR.length)], dir: null, conf: 80 + Math.floor(r() * 18) }]; };
 
-type VSeed = Omit<Vehicle, 'passes' | 'id' | 'type' | 'brand' | 'model' | 'color' | 'year' | 'status' | 'interest' | 'owner' | 'intel' | 'created' | 'source'> & Partial<Vehicle> & { pass?: [days: number, perDay: [number, number]] | number };
+type VSeed = Omit<Vehicle, 'until' | 'passes' | 'id' | 'type' | 'brand' | 'model' | 'color' | 'year' | 'status' | 'interest' | 'owner' | 'intel' | 'created' | 'source'> & Partial<Vehicle> & { pass?: [days: number, perDay: [number, number]] | number };
 const V_SEEDS: VSeed[] = [
   // Placas da homologação (a maioria criada pelo LPR, sem marca/modelo)
   { plate: 'AAM1814', pass: 74 }, { plate: 'MAC4819', pass: 42.3 },
@@ -283,7 +285,10 @@ export function buildVehicles(): Vehicle[] {
   return V_SEEDS.map((s, i) => {
     const passes = s.pass == null ? [] : typeof s.pass === 'number' ? (s.pass === 0 ? [] : one(3000 + i, s.pass)) : buildPasses(3000 + i * 13, s.pass[0], s.pass[1]);
     const { pass, ...rest } = s; // eslint-disable-line @typescript-eslint/no-unused-vars
+    const h = [...s.plate].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7);
+    const until = s.owner ? Math.floor((NOW + ((h % 420) - 25) * D) / D) * D + 3 * H : null;
     return {
+      until,
       id: `v-${s.plate.toLowerCase()}`, type: null, brand: '', model: '', color: '', year: null, status: 'ativo', interest: false, owner: null, intel: 0,
       created: passes.length ? passes[passes.length - 1].at - 2 * MIN : NOW - (40 + i) * D, source: 'LPR',
       ...rest, passes,
