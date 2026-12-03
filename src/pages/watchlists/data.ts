@@ -2,7 +2,8 @@
  * Watchlists (listas de observação). As quatro primeiras listas e seus monitorados vêm da homologação
  * (lidas em 16/11/2026); as demais são sintéticas, para a tela ter volume. Os matches são de exemplo.
  */
-export type WlState = 'ativa' | 'pausada';
+/** Finalizada = encerrada pelo operador: sai das listas em uso, mas continua no banco (aba Finalizadas). */
+export type WlState = 'ativa' | 'pausada' | 'finalizada';
 export type WlPerson = { id: string; name: string; reason: string; threshold: number; until: string | null; added: string };
 export type WlVehicle = { id: string; plate: string; model?: string; reason: string; until: string | null; added: string };
 export type MatchStatus = 'pendente' | 'confirmado' | 'descartado';
@@ -18,8 +19,8 @@ export type Watchlist = {
 export const NOW = new Date('2026-11-16T10:30:00-03:00').getTime();
 const h = (hours: number) => new Date(NOW - hours * 3600e3).toISOString();
 
-export const STATE_LABEL: Record<WlState, string> = { ativa: 'Ativa', pausada: 'Pausada' };
-export const MATCH_LABEL: Record<MatchStatus, string> = { pendente: 'Aguardando revisão', confirmado: 'Revisado · procede', descartado: 'Revisado · descartado' };
+export const STATE_LABEL: Record<WlState, string> = { ativa: 'Ativa', pausada: 'Pausada', finalizada: 'Finalizada' };
+export const MATCH_LABEL: Record<MatchStatus, string> = { pendente: 'Sem decisão', confirmado: 'Procede', descartado: 'Descartado' };
 
 /** Pessoas cadastradas que podem ser incluídas (busca da tela atual: mín. 2 caracteres). */
 export const REGISTERED = ['Elisa Santos', 'Andrei', 'Thiago Suzue', 'Leo Lima [DEMO]', 'Teste QA perfil', 'Carla Mendes', 'Rafael Souza', 'Juliana Prado', 'Marcos Lima', 'Patrícia Rocha', 'André Kowalski', 'Bruno Tavares', 'Fernanda Okada'];

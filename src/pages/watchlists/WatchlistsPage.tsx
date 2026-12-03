@@ -6,7 +6,7 @@ import type { Screen } from '../../navigation';
 import { useUi } from '../../lib/useUi';
 import { norm } from '../devices/parts';
 import { FilterToggle, SortButton } from '../devices/tableModel';
-import { ageText, daysLeft, expiryText, fmtDay, nextExpiry, NOW, pending, STATE_LABEL, WATCHLISTS, type Watchlist, type WlState } from './data';
+import { ageText, daysLeft, expiryText, fmtDay, nextExpiry, NOW, STATE_LABEL, WATCHLISTS, type Watchlist, type WlState } from './data';
 import { WatchlistDrawer } from './WatchlistDrawer';
 import { WatchlistForm } from './WatchlistForm';
 import '../devices/devices.css';
@@ -17,13 +17,13 @@ type FKey = 'state' | 'content' | 'expiry';
 type Filters = Record<FKey, string[]>;
 const EMPTY: Filters = { state: [], content: [], expiry: [] };
 const F_GROUPS: { key: FKey; label: string; opts: [string, string][] }[] = [
-  { key: 'state', label: 'Estado', opts: [['ativa', 'Ativa'], ['pausada', 'Pausada']] },
+  { key: 'state', label: 'Estado', opts: [['ativa', 'Ativa'], ['pausada', 'Pausada'], ['finalizada', 'Finalizada']] },
   { key: 'content', label: 'Conteúdo', opts: [['pessoas', 'Com pessoas'], ['veiculos', 'Com veículos'], ['vazia', 'Vazia']] },
   { key: 'expiry', label: 'Vencimento', opts: [['30d', 'Vence em 30 dias'], ['expirado', 'Com vínculo expirado'], ['sem', 'Sem vencimento']] },
 ];
 const fLabel = (k: FKey, v: string) => F_GROUPS.find((g) => g.key === k)!.opts.find((o) => o[0] === v)?.[1] ?? v;
 
-type Quick = 'all' | 'ativa' | 'pausada' | 'revisao' | 'vence' | 'vazia';
+type Quick = 'all' | 'ativa' | 'pausada' | 'finalizada' | 'vence' | 'vazia';
 type SortKey = 'name' | 'state' | 'mon' | 'matches' | 'expiry' | 'updated';
 const SORT_OPTS: [SortKey, string][] = [['name', 'Lista'], ['state', 'Estado'], ['mon', 'Monitorados'], ['matches', 'Atividade'], ['expiry', 'Próximo vencimento'], ['updated', 'Atualização']];
 const byName = (a: Watchlist, b: Watchlist) => a.name.replace(/^\[.*?\]\s*/, '').localeCompare(b.name.replace(/^\[.*?\]\s*/, ''), 'pt-BR', { numeric: true });
@@ -43,6 +43,7 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [form, setForm] = useState<{ edit?: Watchlist } | null>(null);
   const [toggle, setToggle] = useState<{ ids: string[]; to: WlState } | null>(null);
+  const [finish, setFinish] = useState<Watchlist | null>(null);
   const [filterBtn, setFilterBtn] = useState<{ key: FKey; el: HTMLElement } | null>(null);
   const [rowMenu, setRowMenu] = useState<{ el: HTMLElement; id: string } | null>(null);
   const [spin, setSpin] = useState(false);
@@ -53,7 +54,9 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
       && ok('content', (v) => (v === 'pessoas' ? w.people.length > 0 : v === 'veiculos' ? w.vehicles.length > 0 : size(w) === 0))
       && ok('expiry', (v) => (v === '30d' ? expSoon(w) : v === 'expirado' ? hasExpired(w) : size(w) > 0 && [...w.people, ...w.vehicles].every((x) => !x.until)));
   };
-  const quickMatch = (k: Quick, w: Watchlist) => k === 'all' || (k === 'ativa' || k === 'pausada' ? w.state === k : k === 'revisao' ? pending(w) > 0 : k === 'vence' ? expSoon(w) : size(w) === 0);
+  // Finalizadas ficam fora das listas em uso: só aparecem no cartão Finalizadas (ou filtrando por estado).
+  const quickMatch = (k: Quick, w: Watchlist) => (k === 'finalizada' ? w.state === 'finalizada'
+    : (w.state !== 'finalizada' || f.state.includes('finalizada')) && (k === 'all' || (k === 'ativa' || k === 'pausada' ? w.state === k : k === 'vence' ? expSoon(w) : size(w) === 0)));
   const nq = norm(q.trim());
   const textMatch = (w: Watchlist) => !nq || norm(`${w.name} ${w.description} ${w.people.map((p) => p.name).join(' ')} ${w.vehicles.map((v) => `${v.plate} ${v.model ?? ''}`).join(' ')}`).includes(nq);
   const base = useMemo(() => lists.filter((w) => matches(w, f) && textMatch(w)), [lists, f, nq]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -61,7 +64,7 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
   const rows = useMemo(() => [...hits].sort((a, b) => {
     const ea = nextExpiry(a)?.until ?? '9', eb = nextExpiry(b)?.until ?? '9';
     const r = sort.k === 'name' ? byName(a, b) : sort.k === 'state' ? a.state.localeCompare(b.state) : sort.k === 'mon' ? size(a) - size(b)
-      : sort.k === 'matches' ? pending(a) - pending(b) || a.matches.length - b.matches.length : sort.k === 'expiry' ? ea.localeCompare(eb) : a.updated.localeCompare(b.updated);
+      : sort.k === 'matches' ? a.matches.length - b.matches.length : sort.k === 'expiry' ? ea.localeCompare(eb) : a.updated.localeCompare(b.updated);
     return r * sort.dir || byName(a, b);
   }), [hits, sort]);
   const anyFilter = Object.values(f).some((a) => a.length) || !!nq || quick !== 'all';
@@ -97,11 +100,11 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
 
   const cards: { k: Quick; label: string; icon: IconName; tone: string; hint: string }[] = [
     { k: 'all', label: 'Listas', icon: 'eye', tone: 'neutral', hint: 'Todas as listas cadastradas' },
-    { k: 'ativa', label: 'Ativas', icon: 'play', tone: 'ok', hint: 'Geram matches para revisão humana' },
+    { k: 'ativa', label: 'Ativas', icon: 'play', tone: 'ok', hint: 'Geram matches' },
     { k: 'pausada', label: 'Pausadas', icon: 'pause', tone: 'neutral', hint: 'Vínculos cadastrados, sem novos matches' },
-    { k: 'revisao', label: 'Aguardando revisão', icon: 'alert', tone: 'warn', hint: 'Listas com matches ainda não revisados' },
     { k: 'vence', label: 'Vencem em 30 dias', icon: 'calendar', tone: 'neutral', hint: 'Algum vínculo vence nos próximos 30 dias' },
     { k: 'vazia', label: 'Vazias', icon: 'stack', tone: 'neutral', hint: 'Listas sem pessoas nem veículos' },
+    { k: 'finalizada', label: 'Finalizadas', icon: 'check', tone: 'neutral', hint: 'Listas encerradas: saem do uso, mas continuam guardadas' },
   ];
   const allOn = rows.length > 0 && rows.every((w) => sel.has(w.id));
   const someOn = rows.some((w) => sel.has(w.id));
@@ -116,7 +119,7 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
           icon="eye"
           actions={
             <>
-              <Button icon="download" onClick={() => exportCsv(rows)}>Exportar</Button>
+              <Button icon="upload" onClick={() => exportCsv(rows)}>Exportar</Button>
               <Button variant="primary" icon="plus" onClick={() => setForm({})}>Nova lista</Button>
             </>
           }
@@ -130,7 +133,7 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
                 const on = quick === c.k;
                 return (
                   <CardBtn key={c.k} hint={c.hint} aria-pressed={on}
-                    className={`dv-card is-${c.tone}${on ? ' is-on' : ''}${c.k === 'revisao' && n > 0 ? ' is-alarm wl-alarm' : ''}${n === 0 && c.k !== 'all' ? ' is-zero' : ''}`}
+                    className={`dv-card is-${c.tone}${on ? ' is-on' : ''}${n === 0 && c.k !== 'all' ? ' is-zero' : ''}`}
                     onClick={() => setQuick(on || c.k === 'all' ? 'all' : c.k)}>
                     <span className="dv-card__top"><Icon name={c.icon} size={16} />{c.label}</span>
                     <b>{n}</b>
@@ -223,7 +226,6 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
         <footer className="dv-foot">
           <span>{hits.length} de {lists.length} listas</span>
           <span className="dv-tools__sp" />
-          <span className="wl-foot">Validade e limiar são conferidos no servidor a cada match.</span>
         </footer>
 
         {sel.size > 0 && (
@@ -232,7 +234,7 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
             <span className="dv-bulk__sep" />
             <Button icon="play" disabled={!selLists.some((w) => w.state === 'pausada')} onClick={() => setToggle({ ids: selLists.filter((w) => w.state === 'pausada').map((w) => w.id), to: 'ativa' })}>Ativar</Button>
             <Button icon="pause" disabled={!selLists.some((w) => w.state === 'ativa')} onClick={() => setToggle({ ids: selLists.filter((w) => w.state === 'ativa').map((w) => w.id), to: 'pausada' })}>Pausar</Button>
-            <Button icon="download" onClick={() => exportCsv(selLists)}>Exportar</Button>
+            <Button icon="upload" onClick={() => exportCsv(selLists)}>Exportar</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
           </div>
@@ -246,6 +248,7 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
               onEdit={() => setForm({ edit: open })}
               onToggle={() => setToggle({ ids: [open.id], to: open.state === 'ativa' ? 'pausada' : 'ativa' })}
               onExport={() => exportCsv([open])}
+              onFinish={() => setFinish(open)}
               onChange={(fn) => patch(open.id, fn)} />
           </div>
         </div>,
@@ -280,9 +283,10 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
           <Menu anchor={rowMenu.el} onClose={() => setRowMenu(null)}>
             <NavItem role="menuitem" icon="panel" label="Abrir lista" onClick={close(() => setOpenId(w.id))} />
             <NavItem role="menuitem" icon="edit" label="Editar" onClick={close(() => setForm({ edit: w }))} />
-            <NavItem role="menuitem" icon={w.state === 'ativa' ? 'pause' : 'play'} label={w.state === 'ativa' ? 'Pausar lista' : 'Ativar lista'} onClick={close(() => setToggle({ ids: [w.id], to: w.state === 'ativa' ? 'pausada' : 'ativa' }))} />
+            {w.state !== 'finalizada' && <NavItem role="menuitem" icon={w.state === 'ativa' ? 'pause' : 'play'} label={w.state === 'ativa' ? 'Pausar lista' : 'Ativar lista'} onClick={close(() => setToggle({ ids: [w.id], to: w.state === 'ativa' ? 'pausada' : 'ativa' }))} />}
             <div className="nx-menu__sep" />
-            <NavItem role="menuitem" icon="download" label="Exportar monitorados" onClick={close(() => exportCsv([w]))} />
+            <NavItem role="menuitem" icon="upload" label="Exportar monitorados" onClick={close(() => exportCsv([w]))} />
+            {w.state !== 'finalizada' && <NavItem role="menuitem" icon="check" label="Finalizar lista" onClick={close(() => setFinish(w))} />}
           </Menu>
         );
       })()}
@@ -302,6 +306,14 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
             }
             setForm(null);
           }} />
+      )}
+
+      {finish && (
+        <ConfirmDialog type="warning" title={`Finalizar “${finish.name}”?`}
+          text="A lista para de gerar matches e sai das listas em uso. Nada é excluído: ela fica guardada em Finalizadas, com monitorados e histórico."
+          confirm="Finalizar lista"
+          onConfirm={() => { patch(finish.id, (w) => ({ ...w, state: 'finalizada' })); setFinish(null); setOpenId(null); toast(`${finish.name} finalizada · está em Finalizadas`); }}
+          onCancel={() => setFinish(null)} />
       )}
 
       {toggle && toggle.ids.length > 0 && (() => {
@@ -347,12 +359,11 @@ function Count({ icon, n, tip }: { icon: IconName; n: number; tip: string }) {
 type RowProps = { w: Watchlist; sel: boolean; open: boolean; onSel: (v: boolean) => void; onOpen: () => void; onToggle: () => void; onEdit: () => void; onMore: (el: HTMLElement) => void };
 function Row({ w, sel, open, onSel, onOpen, onToggle, onEdit, onMore }: RowProps) {
   const nx = nextExpiry(w);
-  const p = pending(w);
   const last = [...w.matches].sort((a, b) => b.at.localeCompare(a.at))[0];
   const soon = nx ? daysLeft(nx.until)! <= 30 : false;
   return (
     <div role="row" tabIndex={0} aria-selected={sel}
-      className={`dv-tr${sel ? ' is-sel' : ''}${open ? ' is-open' : ''}${w.state === 'pausada' ? ' is-paused' : ''}`}
+      className={`dv-tr${sel ? ' is-sel' : ''}${open ? ' is-open' : ''}${w.state !== 'ativa' ? ' is-paused' : ''}`}
       onClick={onOpen}
       onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter') onOpen(); if (e.key === ' ') { e.preventDefault(); onSel(!sel); } }}>
       <span className="dv-c dv-c--chk" role="cell"><Checkbox label={`Selecionar ${w.name}`} checked={sel} onChange={onSel} /></span>
@@ -373,7 +384,7 @@ function Row({ w, sel, open, onSel, onOpen, onToggle, onEdit, onMore }: RowProps
         {w.restricted ? <span className="lc-none wl-restr"><Icon name="lock" size={12} />Restrita</span>
           : w.matches.length ? (
             <span className="dv-two">
-              <b className={p ? 'wl-pend' : undefined}>{p ? `${p} para revisar` : `${w.matches.length} na amostra`}</b>
+              <b>{w.matches.length} {w.matches.length === 1 ? 'match' : 'matches'}</b>
               <span>Último {ageText(last.at)}</span>
             </span>
           ) : <span className="lc-none">Sem matches</span>}
@@ -384,8 +395,8 @@ function Row({ w, sel, open, onSel, onOpen, onToggle, onEdit, onMore }: RowProps
       </span>
       <span className="dv-c wl-c--upd" role="cell"><span className="dv-two"><b>{fmtDay(w.updated)}</b><span>{ageText(w.updated)}</span></span></span>
       <span className="dv-c dv-c--act" role="cell" onClick={(e) => e.stopPropagation()}>
-        <IconButton icon={w.state === 'ativa' ? 'pause' : 'play'} label={w.state === 'ativa' ? 'Pausar lista' : 'Ativar lista'} onClick={onToggle} tipPlace="top" />
-        <IconButton icon="edit" label="Editar" onClick={onEdit} tipPlace="top" />
+        {w.state !== 'finalizada' && <IconButton icon={w.state === 'ativa' ? 'pause' : 'play'} label={w.state === 'ativa' ? 'Pausar lista' : 'Ativar lista'} onClick={onToggle} tipPlace="top" />}
+        {w.state !== 'finalizada' && <IconButton icon="edit" label="Editar" onClick={onEdit} tipPlace="top" />}
         <IconButton icon="more" label="Mais ações" onClick={(e) => onMore(e.currentTarget)} tipPlace="top" />
       </span>
     </div>

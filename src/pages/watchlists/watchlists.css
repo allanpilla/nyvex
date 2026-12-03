@@ -70,3 +70,4 @@
 .wl-matches li:has(+ li.is-pendente) { border-bottom-color: transparent; }
 .wl-matches li.is-pendente:first-child { border-top-left-radius: calc(var(--nx-radius-md) - 1px); border-top-right-radius: calc(var(--nx-radius-md) - 1px); }
 .wl-matches li.is-pendente:last-child { border-bottom-left-radius: calc(var(--nx-radius-md) - 1px); border-bottom-right-radius: calc(var(--nx-radius-md) - 1px); }
+.wl-alertlink { display: inline-flex; align-items: center; gap: 4px; }
