@@ -24,6 +24,7 @@ export const ANALYTICS: Analytic[] = [
   { k: 'aglomeracao', label: 'Aglomeração', short: 'Aglome\u00ADração', group: 'comp', icon: 'people', need: 'zona', desc: 'Mais pessoas juntas na zona do que o limite.' },
   { k: 'queda', label: 'Pessoa caída', short: 'Queda', group: 'comp', icon: 'activity', need: null, desc: 'Pessoa caída no chão por alguns segundos.' },
   { k: 'contagem', label: 'Contagem de pessoas', short: 'Contagem', group: 'comp', icon: 'chart', need: 'linha', desc: 'Conta quem cruza a linha, separando entrada e saída. Não gera alerta: o resultado fica em Análises.' },
+  { k: 'calor', label: 'Mapa de calor', short: 'Calor', group: 'comp', icon: 'activity', need: null, desc: 'Mede onde as pessoas circulam e param. Não gera alerta: o resultado aparece no mapa de calor do Painel operacional, agregado por local.' },
   { k: 'fila', label: 'Fila e ocupação', short: 'Fila', group: 'comp', icon: 'grid', need: 'zona', desc: 'Pessoas na zona acima do limite, para filas e lotação.' },
   { k: 'arma', label: 'Arma', short: 'Arma', group: 'risco', icon: 'alert', need: null, desc: 'Arma de fogo ou arma branca visível na cena.' },
   { k: 'fogo', label: 'Fogo e fumaça', short: 'Fogo', group: 'risco', icon: 'flash', need: null, desc: 'Chama ou fumaça na imagem.' },
@@ -63,6 +64,7 @@ export function initialConfig(): Record<string, string[]> {
     if (/laborat|arquibancada|quadra/.test(n)) s.add('fogo');
     if (/entrada 1 te|portaria 1/.test(n)) s.add('contagem');
     if (/setor a|setor b/.test(n)) s.add('permanencia');
+    if (/corredor|saguão|pátio|biblioteca|quadra|conviv|aliment|estacionamento/.test(n)) s.add('calor');
     out[c.id] = [...s];
   });
   return out;

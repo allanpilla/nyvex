@@ -5,9 +5,9 @@ import type { IconName } from '../../ds/icons/icons';
 import type { Screen } from '../../navigation';
 import { useUi } from '../../lib/useUi';
 import { sceneUrl } from '../mural/scene';
-import { ENGINES, STATE_LABEL as ENG_LABEL, STATE_RANK, stateOf as engState } from '../engines/data';
 import { KIND, ago, title } from '../alerts/data';
 import { KIND_ICON as OCC_ICON, PRIO_LABEL, PRIO_RANK, STAGE_LABEL, late } from '../occurrences/data';
+import { initialConfig } from '../analytics/data';
 import { CampusMap, type View } from './CampusMap';
 import {
   HOT, NOW, OCCS, PENDING, STATE_LABEL, alertCamName, buildCams, byKind, camByLooseName, camOfAlert, hourly, loadPos, savePos,
@@ -16,11 +16,12 @@ import {
 import './dashboard.css';
 
 type Tab = 'mapa' | 'mosaico' | 'lista';
-type Filter = 'all' | 'on' | 'off';
 const pad = (n: number) => String(n).padStart(2, '0');
 const clock = (t: number) => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
 const hb = (s: number | null) => (s == null ? '—' : s < 60 ? `${s} s` : s < 3600 ? `${Math.round(s / 60)} min` : `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min`);
 const isOn = (s: CamState) => s === 'on' || s === 'instavel';
+/** Câmeras com o analítico Mapa de calor ligado (mesma configuração de Analíticos por câmera). */
+const HEAT_ON = new Set(Object.entries(initialConfig()).filter(([, ks]) => ks.includes('calor')).map(([id]) => id));
 const fmt = (n: number) => n.toLocaleString('pt-BR');
 const short = (t: string) => t.replace(/^há /, '');
 
@@ -89,45 +90,6 @@ function Trend({ v, goodWhenDown = true }: { v: number; goodWhenDown?: boolean }
   return <span className={`pd-trend${v === 0 ? '' : bad ? ' is-bad' : ' is-good'}`}>{up ? '▲' : v < 0 ? '▼' : '•'} {Math.abs(v)}%</span>;
 }
 
-/* ───────────── Ritmo de alertas (24 h) ───────────── */
-function Rhythm() {
-  const data = useMemo(hourly, []);
-  const [hover, setHover] = useState<number | null>(null);
-  const max = Math.max(...data.map((d) => d.n), 1);
-  const avg = Math.round(data.reduce((s, d) => s + d.n, 0) / data.length);
-  const cur = data[data.length - 1].n;
-  const ticks = [0, 6, 12, 18, 23];
-  return (
-    <section className="pd-card">
-      <header className="pd-card__head">
-        <h2>Ritmo de alertas</h2><span className="pd-card__hint">últimas 24 h, por hora</span>
-      </header>
-      <div className="pd-rhythm__stats">
-        <div><b>{cur}</b><span>nesta hora</span></div>
-        <div><b>{avg}</b><span>média por hora</span></div>
-        <div className={cur > avg * 1.3 ? 'is-up' : ''}><b>{cur > avg ? `+${Math.round(((cur - avg) / Math.max(avg, 1)) * 100)}%` : `${Math.round(((cur - avg) / Math.max(avg, 1)) * 100)}%`}</b><span>vs. média</span></div>
-      </div>
-      <div className="pd-bars" onMouseLeave={() => setHover(null)}>
-        <div className="pd-bars__avg" style={{ bottom: `${(avg / max) * 100}%` }}><span>média</span></div>
-        {data.map((d, i) => (
-          <div key={d.t} className={`pd-bars__col${hover === i ? ' is-hover' : ''}${i === data.length - 1 ? ' is-now' : ''}`} onMouseEnter={() => setHover(i)}>
-            <i style={{ height: `${Math.max(2, (d.n / max) * 100)}%` }} />
-          </div>
-        ))}
-        {hover != null && (
-          <div className="pd-tip" style={{ left: `${((hover + 0.5) / data.length) * 100}%` }}>
-            <b>{fmt(data[hover].n)} alertas</b>
-            <span>{pad(new Date(data[hover].t).getHours())}:00 – {pad((new Date(data[hover].t).getHours() + 1) % 24)}:00</span>
-          </div>
-        )}
-      </div>
-      <div className="pd-bars__axis">
-        {ticks.map((i) => <span key={i} style={{ left: `${((i + 0.5) / data.length) * 100}%` }}>{i === 23 ? 'agora' : `${pad(new Date(data[i].t).getHours())}h`}</span>)}
-      </div>
-    </section>
-  );
-}
-
 /* ───────────── Motivos (24 h) ───────────── */
 function Reasons({ onOpen }: { onOpen: () => void }) {
   const data = useMemo(byKind, []);
@@ -152,33 +114,6 @@ function Reasons({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-/* ───────────── Saúde dos sistemas ───────────── */
-function Systems({ onOpen }: { onOpen: () => void }) {
-  const list = ENGINES.filter((e) => engState(e) !== 'unconfigured').sort((a, b) => STATE_RANK[engState(a)] - STATE_RANK[engState(b)]);
-  const up = list.filter((e) => engState(e) === 'up').length;
-  return (
-    <section className="pd-card">
-      <header className="pd-card__head">
-        <h2>Saúde dos sistemas</h2><span className="pd-card__hint">{up} de {list.length} no ar</span>
-        <button type="button" className="pd-link" onClick={onOpen}>Engines<Icon name="chevron" size={14} /></button>
-      </header>
-      <ul className="pd-list">
-        {list.filter((e) => engState(e) !== 'up').map((e) => (
-          <li key={e.slug} className="pd-row">
-            <span className={`pd-dot is-${engState(e)}`} />
-            <span className="pd-row__main"><b>{e.name}</b><small>{e.payload && 'error' in e.payload ? String(e.payload.error) : e.status_code ? `HTTP ${e.status_code}` : `Latência ${e.latency_ms} ms`}</small></span>
-            <span className={`pd-state is-${engState(e)}`}>{ENG_LABEL[engState(e)]}</span>
-          </li>
-        ))}
-        <li className="pd-row is-quiet">
-          <span className="pd-dot is-up" />
-          <span className="pd-row__main"><b>{up} serviços no ar</b><small>Vídeo, faces, placas, busca e notificações</small></span>
-        </li>
-      </ul>
-    </section>
-  );
-}
-
 /* ───────────── Página ───────────── */
 export function DashboardPage({ screen }: { screen: Screen }) {
   const nav = useNavigate();
@@ -189,7 +124,6 @@ export function DashboardPage({ screen }: { screen: Screen }) {
   const [pos, setPos] = useState(loadPos);
   const cams = useMemo(() => buildCams(pos), [pos]);
   const [tab, setTab] = useState<Tab>('mapa');
-  const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<View>('3d');
   const [moving, setMoving] = useState(false);
   const [heat, setHeat] = useState(false);
@@ -199,12 +133,22 @@ export function DashboardPage({ screen }: { screen: Screen }) {
 
   const onCount = cams.filter((c) => isOn(c.state)).length;
   const offCams = cams.filter((c) => !isOn(c.state)).sort((a, b) => (b.dev.hb ?? 0) - (a.dev.hb ?? 0));
-  const shown = cams.filter((c) => (filter === 'all' ? true : filter === 'on' ? isOn(c.state) : !isOn(c.state)));
+  const shown = cams;
   const visible = useMemo(() => new Set(shown.map((c) => c.id)), [shown.map((c) => c.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mapa de calor: só câmeras com o analítico ligado, somadas por local (um ponto por local, não por câmera).
+  const heatPts = useMemo(() => {
+    const byLocal: Record<string, { lng: number; lat: number; w: number; n: number }> = {};
+    cams.filter((c) => HEAT_ON.has(c.dev.id)).forEach((c) => {
+      const p = (byLocal[c.local] ??= { lng: 0, lat: 0, w: 0, n: 0 });
+      p.lng += c.lng; p.lat += c.lat; p.n += 1; p.w += 12 + c.alerts24;
+    });
+    return Object.values(byLocal).map((p) => ({ lng: p.lng / p.n, lat: p.lat / p.n, w: p.w }));
+  }, [cams]);
 
   const locate = (id: string | undefined) => {
     if (!id) { toast('Câmera sem posição no mapa'); return; }
-    setTab('mapa'); setFilter('all'); setSel(id); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }));
+    setTab('mapa'); setSel(id); setFocus((f) => ({ id, n: (f?.n ?? 0) + 1 }));
   };
 
   const openOcc = OCCS.filter((o) => o.stage === 'nova' || o.stage === 'despachada' || o.stage === 'no_local')
@@ -277,25 +221,18 @@ export function DashboardPage({ screen }: { screen: Screen }) {
                 { value: 'mosaico', label: <><Icon name="grid" size={14} />Mosaico ao vivo</> },
                 { value: 'lista', label: <><Icon name="camera" size={14} />Câmeras</> },
               ]} />
-              <div className="pd-chips" role="radiogroup" aria-label="Filtrar câmeras">
-                {([['all', 'Todas', cams.length], ['on', 'No ar', onCount], ['off', 'Fora do ar', offCams.length]] as [Filter, string, number][]).map(([k, l, n]) => (
-                  <button key={k} type="button" role="radio" aria-checked={filter === k} className={`pd-chip${filter === k ? ' is-on' : ''}${k !== 'all' ? ` k-${k}` : ''}`} onClick={() => setFilter(k)}>
-                    {k !== 'all' && <i />}{l}<b>{n}</b>
-                  </button>
-                ))}
-              </div>
             </div>
 
             {tab === 'mapa' && (
-              <CampusMap cams={cams} visible={visible} selected={sel} onSelect={setSel} view={view} moving={moving} heat={heat} focus={focus} popup={popup}
+              <CampusMap cams={cams} visible={visible} selected={sel} onSelect={setSel} view={view} moving={moving} heat={heat} heatPts={heatPts} focus={focus} popup={popup}
                 onMoved={(id, p) => { const next = { ...pos, [id]: p }; setPos(next); savePos(next); }}>
                 <div className="pm-title">Campus Tarumã · mapa tático 3D</div>
                 <div className="pm-tools">
                   <button type="button" className={moving ? 'is-on' : ''} onClick={() => { setMoving((v) => !v); setSel(null); }} title="Arraste os pins para corrigir a posição das câmeras">
                     <Icon name="drag" size={14} />{moving ? 'Concluir' : 'Mover'}
                   </button>
-                  <button type="button" className={heat ? 'is-on' : ''} onClick={() => setHeat((v) => !v)} title="Concentração de alertas nas últimas 24 h">
-                    <Icon name="flash" size={14} />Calor
+                  <button type="button" className={heat ? 'is-on' : ''} onClick={() => setHeat((v) => !v)} title="Mapa de calor por local, só das câmeras com o analítico Mapa de calor ligado">
+                    <Icon name="activity" size={14} />Mapa de calor
                   </button>
                   <span className="pm-tools__sep" />
                   <button type="button" className={view === '3d' ? 'is-on' : ''} onClick={() => setView('3d')}><Icon name="stack" size={14} />3D</button>
@@ -389,30 +326,10 @@ export function DashboardPage({ screen }: { screen: Screen }) {
                 <Icon name="arrowRight" size={14} />
               </button>
             </section>
-            <Systems onOpen={() => nav('/engines')} />
+            <Reasons onOpen={() => nav('/alertas')} />
           </div>
         </div>
 
-        <div className="pd-bottom">
-          <Rhythm />
-          <Reasons onOpen={() => nav('/alertas')} />
-          <section className="pd-card">
-            <header className="pd-card__head">
-              <h2>Câmeras fora do ar</h2><span className="pd-card__hint">{offCams.length}</span>
-              <button type="button" className="pd-link" onClick={() => nav('/dispositivos')}>Dispositivos<Icon name="chevron" size={14} /></button>
-            </header>
-            <ul className="pd-list">
-              {offCams.map((c) => (
-                <li key={c.id} className="pd-row is-click" onClick={() => locate(c.id)}>
-                  <span className={`pd-dot is-${c.state}`} />
-                  <span className="pd-row__main"><b>{c.name}</b><small>{c.dev.note ?? STATE_LABEL[c.state]}</small></span>
-                  <span className="pd-time">{hb(c.dev.hb)}</span>
-                </li>
-              ))}
-              {offCams.length === 0 && <li className="pd-row is-quiet"><span className="pd-dot is-on" />Todas as câmeras estão no ar</li>}
-            </ul>
-          </section>
-        </div>
       </div>
     </>
   );
