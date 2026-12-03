@@ -5,10 +5,11 @@ export const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').to
 const compact = (s: string) => norm(s).replace(/[\s-]/g, '');
 
 /** Telas do menu e ações das telas também entram na busca. */
-const SCREEN_ENTRIES: Entry[] = SCREENS.map((s) => ({
+const VISIBLE = SCREENS.filter((s) => !s.hidden);
+const SCREEN_ENTRIES: Entry[] = VISIBLE.map((s) => ({
   id: `t-${s.id}`, kind: 'tela', title: s.label, subtitle: s.group ? `${s.group} · ${s.description}` : s.description, path: s.path,
 }));
-const ACTION_ENTRIES: Entry[] = SCREENS.flatMap((s) =>
+const ACTION_ENTRIES: Entry[] = VISIBLE.flatMap((s) =>
   (s.actions ?? []).map((a) => ({ id: `ac-${s.id}-${a}`, kind: 'acao' as Kind, title: a, subtitle: `Em ${s.label}`, path: s.path })),
 );
 

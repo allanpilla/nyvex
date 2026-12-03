@@ -1,6 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Avatar, Icon, IconButton, NavItem, useTooltip, useTooltipApi } from '../ds/components';
-import { MAPS, NAV, type NavGroup, type Screen } from '../navigation';
+import { NAV, type NavGroup, type Screen } from '../navigation';
 import { isNarrow, useUi } from '../lib/useUi';
 import { UserMenu } from './UserMenu';
 import { useEffect, useRef, useState } from 'react';
@@ -153,7 +153,6 @@ export function Sidebar() {
       </nav>
 
       <div className="nx-sb__foot">
-        <SideItem screen={MAPS} active={pathname === MAPS.path} />
         <NavItem icon={theme === 'light' ? 'sun' : 'moon'} label={themeLabel} {...themeTip} onClick={toggleTheme} />
         <div className="nx-sb__div" />
         <div className="nx-sb__user-wrap">

@@ -18,7 +18,7 @@ type Filters = Record<FKey, string[]>;
 const EMPTY: Filters = { actor: [], action: [], target: [], origin: [] };
 type Quick = 'all' | 'access' | 'create' | 'update' | 'delete' | 'export';
 type SortKey = 'at' | 'actor' | 'action' | 'target';
-const SORT_OPTS: [SortKey, string][] = [['at', 'Data/Hora'], ['actor', 'Usuário'], ['action', 'Ação'], ['target', 'Recurso']];
+const SORT_OPTS: [SortKey, string][] = [['at', 'Data/Hora'], ['actor', 'Usuário'], ['action', 'Ação'], ['target', 'Detalhes']];
 const PERIOD_LABEL: Record<Period, string> = { '1': 'nas últimas 24 h', '7': 'nos últimos 7 dias', '30': 'nos últimos 30 dias', '90': 'nos últimos 90 dias' };
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -38,11 +38,11 @@ const actorName = (e: AuditEvent) => (e.actorId ? USERS_BY_ID[e.actorId]?.full_n
 const quickOf = (e: AuditEvent): Quick => (e.action === 'login' || e.action === 'logout' || e.action === 'playback' ? 'access' : e.action);
 
 /**
- * Auditoria (VMS): trilha de ações dos usuários e do sistema, somente leitura.
- * Colunas do sistema atual (Data/Hora, Usuário, Ação, Recurso, ID do recurso), período 7/30/90 dias e exportação CSV/PDF.
+ * Logs do sistema (antiga Auditoria VMS): trilha de ações dos usuários e do sistema, somente leitura.
+ * Colunas Data/Hora, Usuário, Ação e Detalhes, centralizadas; período 7/30/90 dias e exportação CSV/PDF.
  * Mesmo padrão de tabela das outras telas (cards de resumo, tabela em card, painel lateral).
  */
-export function AuditPage({ screen }: { screen: Screen }) {
+export function AuditPage(_props: { screen: Screen }) {
   const { toast } = useUi();
   const [period, setPeriod] = useState<Period>('30');
   const [quick, setQuick] = useState<Quick>('all');
@@ -116,8 +116,8 @@ export function AuditPage({ screen }: { screen: Screen }) {
   return (
     <div className="dv wl au">
       <div className="dv-main">
-        <PageHeader title={screen.label} icon="audit" description="Quem fez o quê no VMS: acessos, cadastros, alterações e exportações."
-          actions={<Button icon="download" aria-haspopup="true" aria-expanded={!!exportMenu} onClick={(e) => setExportMenu(exportMenu ? null : e.currentTarget)}>Exportar</Button>} />
+        <PageHeader title="Logs" icon="audit"
+          actions={<Button icon="upload" aria-haspopup="true" aria-expanded={!!exportMenu} onClick={(e) => setExportMenu(exportMenu ? null : e.currentTarget)}>Exportar</Button>} />
 
         <div className="dv-body">
           <section className="dv-sum" aria-label="Resumo">
@@ -175,13 +175,12 @@ export function AuditPage({ screen }: { screen: Screen }) {
               </div>
             )}
 
-            <div className="dv-table au-table" role="table" aria-label="Eventos de auditoria">
+            <div className="dv-table au-table" role="table" aria-label="Logs do sistema">
               <div className="dv-tr dv-th" role="row">
                 <Th k="at" sort={sort} onSort={sortBy} cls="au-c--at">Data/Hora</Th>
                 <Th k="actor" sort={sort} onSort={sortBy} cls="dv-c--name">Usuário</Th>
                 <Th k="action" sort={sort} onSort={sortBy} cls="au-c--act">Ação</Th>
-                <Th k="target" sort={sort} onSort={sortBy} cls="au-c--res">Recurso</Th>
-                <span className="dv-c au-c--id" role="columnheader"><span className="au-th">ID do recurso</span></span>
+                <Th k="target" sort={sort} onSort={sortBy} cls="au-c--res">Detalhes</Th>
                 <span className="dv-c dv-c--act" role="columnheader"><span className="nx-sr">Ações</span></span>
               </div>
               {shown.map((e) => {
@@ -203,7 +202,6 @@ export function AuditPage({ screen }: { screen: Screen }) {
                         <span className="dv-two"><b>{e.targetName}</b><span>{t.label}</span></span>
                       </span>
                     </span>
-                    <span className="dv-c au-c--id" role="cell"><code className="au-id" title={e.targetId}>{e.targetId}</code></span>
                     <span className="dv-c dv-c--act" role="cell" onClick={(ev) => ev.stopPropagation()}>
                       <IconButton icon="copy" label="Copiar ID do recurso" onClick={() => copy(e.targetId, toast, 'ID copiado')} tipPlace="top" />
                       <IconButton icon="more" label="Mais ações" onClick={(ev) => setRowMenu(rowMenu?.id === e.id ? null : { el: ev.currentTarget, id: e.id })} tipPlace="top" />
