@@ -105,15 +105,6 @@ export function DevicesPage({ screen }: { screen: Screen }) {
 
   const count = (qk: Quick) => base.filter((d) => quickMatch(qk, d)).length;
   const kindCount = (k: 'all' | Kind) => devs.filter((d) => k === 'all' || d.kind === k).length;
-  const camsAll = devs.filter((d) => d.kind === 'camera' && d.situacao !== 'inativo');
-  const camsLive = camsAll.filter((d) => d.stream === 'live').length;
-  // Atalho "ver sem vídeo" na caixa de câmeras: liga e desliga o filtro, voltando à visão anterior.
-  const noVideo = kind === 'camera' && f.stream.length === 1 && f.stream[0] === 'sem';
-  const [prevKind, setPrevKind] = useState<'all' | Kind>('all');
-  const toggleNoVideo = () => {
-    if (noVideo) { setF({ ...f, stream: [] }); setKind(prevKind); }
-    else { setPrevKind(kind); setKind('camera'); setQuick('all'); setF({ ...EMPTY, stream: ['sem'] }); }
-  };
   const nFilters = Object.values(f).reduce((n, a) => n + a.length, 0);
   const anyFilter = nFilters > 0 || q.trim() !== '' || quick !== 'all';
   const open = openId ? devs.find((d) => d.id === openId) ?? null : null;
@@ -182,7 +173,6 @@ export function DevicesPage({ screen }: { screen: Screen }) {
     { k: 'all', label: 'Total', icon: KIND_ICON[kind === 'all' ? 'camera' : kind], tone: 'neutral', hint: 'Todos os dispositivos cadastrados' },
     { k: 'online', label: 'Online', icon: 'signal', tone: 'ok', hint: 'Respondendo' },
     { k: 'offline', label: 'Offline', icon: 'nosignal', tone: 'bad', hint: 'Sem resposta' },
-    { k: 'manutencao', label: 'Em manutenção', icon: 'wrench', tone: 'maint', hint: 'Alertas silenciados' },
   ];
 
   const search = (
@@ -205,7 +195,7 @@ export function DevicesPage({ screen }: { screen: Screen }) {
             <>
               <Button icon="pin" onClick={() => navigate('/locais')}>Locais</Button>
               <Button icon="tv" onClick={() => navigate('/mural-de-video')}>Mural de vídeo</Button>
-              <Button icon="download" onClick={() => exportCsv(rows)}>Exportar</Button>
+              <Button icon="upload" onClick={() => exportCsv(rows)}>Exportar</Button>
               <Button variant="primary" icon="plus" onClick={() => setForm({})}>Adicionar dispositivo</Button>
             </>
           }
@@ -227,10 +217,6 @@ export function DevicesPage({ screen }: { screen: Screen }) {
                   </CardBtn>
                 );
               })}
-            </div>
-            <div className="dv-meters">
-              <Meter label="Câmeras com vídeo" value={camsLive} total={camsAll.length} tone={camsLive < camsAll.length ? 'warn' : 'ok'}
-                toggle={camsLive < camsAll.length || noVideo ? { on: noVideo, offLabel: 'Ver sem vídeo', onLabel: 'Ver todas', run: toggleNoVideo } : undefined} />
             </div>
           </section>
 
@@ -339,7 +325,7 @@ export function DevicesPage({ screen }: { screen: Screen }) {
             <span className="dv-bulk__sep" />
             <Button icon="replay" onClick={() => restart([...sel])}>Reiniciar stream</Button>
             <Button icon="wrench" onClick={() => { setSituacao([...sel], 'manutencao'); setSel(new Set()); }}>Manutenção</Button>
-            <Button icon="download" onClick={() => exportCsv(selList)}>Exportar</Button>
+            <Button icon="upload" onClick={() => exportCsv(selList)}>Exportar</Button>
             <Button icon="trash" className="is-danger-ghost" onClick={() => setDel([...sel])}>Excluir</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
@@ -440,27 +426,6 @@ export function DevicesPage({ screen }: { screen: Screen }) {
 
 /* ───────────── peças da página ───────────── */
 
-function Meter({ label, value, total, tone, toggle }: { label: string; value: number; total: number; tone: 'ok' | 'warn' | 'info'; toggle?: { on: boolean; offLabel: string; onLabel: string; run: () => void } }) {
-  const pct = total ? Math.round((value / total) * 100) : 0;
-  const body = (
-    <>
-      <span className="dv-meter__top">
-        <span>{label}</span>
-        {toggle && <span className="dv-link">{toggle.on ? <><Icon name="close" size={12} />{toggle.onLabel}</> : toggle.offLabel}</span>}
-      </span>
-      <span className="dv-meter__val"><b>{value}</b><span>/ {total}</span><em>{pct}%</em></span>
-      <span className={`dv-meter__bar is-${tone}`} role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemin={0} aria-valuemax={total}><i style={{ width: `${pct}%` }} /></span>
-    </>
-  );
-  if (!toggle) return <div className="dv-meter">{body}</div>;
-  return (
-    <CardBtn hint={toggle.on ? 'Voltar a todas as câmeras' : 'Mostrar só as câmeras sem vídeo'} aria-pressed={toggle.on}
-      className={`dv-meter is-btn${toggle.on ? ' is-on' : ''}`} onClick={toggle.run}>
-      {body}
-    </CardBtn>
-  );
-}
-
 function Chip({ children, onRemove }: { children: ReactNode; onRemove: () => void }) {
   return (
     <span className="dv-chip">
@@ -488,7 +453,6 @@ type RowProps = {
 };
 
 function Row({ d, sel, open, onSel, onOpen, onMural, onRestart, onTest, onEdit, onCopy, onMore }: RowProps) {
-  const certTip = useTooltip(d.certified ? 'Integração certificada pela Nyvex' : 'Integração genérica (ONVIF/RTSP): recursos avançados podem não funcionar', undefined, true, 'top');
   const ipTip = useTooltip('Copiar IP', undefined, true, 'top');
   const inactive = d.situacao === 'inativo';
   return (
@@ -502,7 +466,6 @@ function Row({ d, sel, open, onSel, onOpen, onMural, onRestart, onTest, onEdit, 
         <span className="dv-name">
           <b>{d.name}</b>
           <span>{typeOf(d)} · {d.vendor === 'Genérico' ? '' : `${d.vendor} `}{d.model}
-            <span className={`dv-cert${d.certified ? ' is-on' : ''}`} {...certTip}>{d.certified ? <Icon name="check" size={12} /> : null}{d.certified ? 'Certificado' : 'Genérico'}</span>
           </span>
         </span>
       </span>
