@@ -101,8 +101,6 @@ export function OccDrawer({ o, all, now, busy, onClose, onMove, onNote, onAdd, o
           {next && <Button variant={o.stage === 'concluida' ? 'secondary' : 'primary'} icon={next.icon} className={form === next.to ? 'is-active' : undefined} onClick={doNext}>{next.label}</Button>}
           {o.stage === 'despachada' && <Button onClick={() => { setForm('despachada'); setTried(false); }}>Trocar equipe</Button>}
           {(o.stage === 'concluida' || o.stage === 'arquivada') && <Button icon="replay" onClick={() => onMove({ to: 'nova' })}>Reabrir</Button>}
-          <span className="dv-tools__sp" />
-          <Button icon="download" onClick={() => toast(`B.O. / Termos de ${o.code} gerado (PDF)`)}>B.O. / Termos</Button>
         </div>
 
         {form && (

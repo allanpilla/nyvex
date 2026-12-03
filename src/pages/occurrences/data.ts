@@ -42,6 +42,8 @@ export type Occ = {
 export const ME = 'Você';
 export const STAGES: Stage[] = ['nova', 'despachada', 'no_local', 'concluida', 'arquivada'];
 export const STAGE_LABEL: Record<Stage, string> = { nova: 'Nova', despachada: 'Despachada', no_local: 'No local', concluida: 'Concluída', arquivada: 'Arquivada' };
+/** Título de uma nota na linha do tempo, com a etapa em que foi escrita. */
+export const noteTitle = (st: Stage) => `Nota · em ${STAGE_LABEL[st]}`;
 export const STAGE_HINT: Record<Stage, string> = {
   nova: 'Registrada, aguardando despacho',
   despachada: 'Equipe a caminho',
@@ -95,7 +97,9 @@ function make(now: number, s: Seed): Occ {
       ? { at: at + after, who: who ?? by, what: `Despachada para ${s.team}`, kind: 'dispatch' }
       : { at: at + after, who: who ?? s.team ?? by, what: `Movida para ${STAGE_LABEL[st]}`, note: st === 'concluida' ? s.outcome : undefined, kind: 'stage' });
   }
-  for (const [after, who, note] of s.notes ?? []) events.push({ at: at + after, who, what: 'Nota', note, kind: 'note' });
+  // Cada nota mostra a etapa em que a ocorrência estava quando foi escrita.
+  const stageAt = (after: number) => (s.steps ?? []).filter(([, t]) => t <= after).reduce<Stage>((_, [st]) => st, 'nova');
+  for (const [after, who, note] of s.notes ?? []) events.push({ at: at + after, who, what: noteTitle(stageAt(after)), note, kind: 'note' });
   events.sort((a, b) => b.at - a.at);
   const { ago: _a, steps: _s, notes: _n, ...rest } = s;
   return { alerts: 0, evidence: 0, parties: [], ...rest, by, id: `oc${++n}`, code: nextCode(), at, updated: events[0].at, events };
