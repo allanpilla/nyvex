@@ -8,10 +8,10 @@ import { norm } from '../devices/parts';
 import { FilterToggle, SortButton } from '../devices/tableModel';
 import { Thumb } from './Thumb';
 import {
-  ago, ALERTS, CAMS, camName, FP_REASONS, groupAlerts, KIND, makeAlert, ME, PRIO_LABEL, PRIO_RANK, rand, REASON, span, STATUS_LABEL, subtitle, target, targetSub, title, USERS, when,
+  ago, ALERTS, CAMS, camName, FP_REASONS, groupAlerts, subjectKey, KIND, makeAlert, ME, PRIO_LABEL, PRIO_RANK, rand, REASON, span, STATUS_LABEL, subtitle, target, targetSub, title, USERS, when,
   type Alert, type Cat, type Group, type Kind, type Prio, type Status,
 } from './data';
-import { AlertDrawer, type Act, type Form } from './AlertDrawer';
+import { AlertDrawer, PlateShot, type Act, type Form } from './AlertDrawer';
 import { ClipModal } from './Clip';
 import { OccurrencesPage } from '../occurrences/OccurrencesPage';
 import { build as buildOcc } from '../occurrences/data';
@@ -28,6 +28,9 @@ const F_GROUPS: { key: FKey; label: string; opts: [string, string][] }[] = [
 ];
 const fLabel = (k: FKey, v: string) => F_GROUPS.find((g) => g.key === k)!.opts.find((o) => o[0] === v)?.[1] ?? v;
 type Quick = 'all' | Cat;
+const QUICKS: Quick[] = ['all', 'face', 'placa', 'perimetro', 'linha', 'comport'];
+/** Endereço completo de uma rota do app (hash), para abrir em nova aba. */
+const hrefOf = (path: string) => `${location.origin}${location.pathname}#${path}`;
 /** Abas: pendentes, encerrados, “Encaminhados” (tudo o que você encaminhou) e Ocorrências. Reconhecidos viram ocorrência e não têm aba. */
 type View = Status | 'encaminhado' | 'ocorrencias';
 const VIEWS: View[] = ['pendente', 'encerrado', 'encaminhado', 'ocorrencias'];
@@ -52,9 +55,14 @@ export function AlertsPage({ screen }: { screen: Screen }) {
   // A aba fica no endereço (#/alertas?aba=ocorrencias), para links diretos e para o antigo /ocorrencias.
   const [sp, setSp] = useSearchParams();
   const tab: View = VIEWS.includes(sp.get('aba') as View) ? (sp.get('aba') as View) : 'pendente';
-  const setTab = (t: View) => setSp(t === 'pendente' ? {} : { aba: t }, { replace: true });
+  /** Muda um parâmetro do endereço sem perder os outros (aba, tipo, alerta aberto em página). */
+  const setParam = (k: string, v: string | null, push = false) => setSp((o) => { const n = new URLSearchParams(o); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: !push });
+  const setTab = (t: View) => setParam('aba', t === 'pendente' ? null : t);
   const [mine, setMine] = useState(false);
-  const [quick, setQuick] = useState<Quick>('all');
+  // O tipo (Pessoas, Placas…) também fica no endereço, para abrir o filtro em outra aba.
+  const quick: Quick = QUICKS.includes(sp.get('tipo') as Quick) ? (sp.get('tipo') as Quick) : 'all';
+  const setQuick = (k: Quick) => setParam('tipo', k === 'all' ? null : k);
+  const pageId = sp.get('alerta');
   const [q, setQ] = useState('');
   const [f, setF] = useState<Filters>(EMPTY);
   const [showF, setShowF] = useState(false);
@@ -77,7 +85,6 @@ export function AlertsPage({ screen }: { screen: Screen }) {
   const [clip, setClip] = useState<Alert | null>(null);
   const openWith = (key: string, f: Form) => { setStartForm(f); setOpenKey(key); };
   const pausedRef = useRef(paused); pausedRef.current = paused;
-  const wide = useWide();
 
   // Ao vivo: chegam alertas de perímetro e linha. Com agrupamento, eles somam no grupo da câmera em vez de virar linhas novas.
   useEffect(() => {
@@ -127,9 +134,9 @@ export function AlertsPage({ screen }: { screen: Screen }) {
   const clearAll = () => { setF(EMPTY); setQ(''); setQuick('all'); setMine(false); };
   const changeTab = (t: View) => { setTab(t); setSel(new Set()); setOpenKey(null); setLimit(PAGE); };
 
-  /** Aplica uma ação a todos os alertas dos grupos indicados. */
-  const act = (keys: string[], a: Act) => {
-    const ids = new Set(groups.filter((g) => keys.includes(g.key)).flatMap((g) => g.items.map((x) => x.id)));
+  /** Aplica uma ação a todos os alertas dos grupos indicados (da lista, ou do alerta aberto em página). */
+  const act = (keys: string[], a: Act, pool: Group[] = groups) => {
+    const ids = new Set(pool.filter((g) => keys.includes(g.key)).flatMap((g) => g.items.map((x) => x.id)));
     const t = Date.now();
     setAlerts((l) => l.map((x) => {
       if (!ids.has(x.id)) return x;
@@ -191,6 +198,35 @@ export function AlertsPage({ screen }: { screen: Screen }) {
     return () => document.removeEventListener('keydown', k);
   }, [open, groups, limit]);
 
+  /** Onde o alvo foi visto: para pessoa e placa, todos os alertas do mesmo alvo; nos demais, o próprio grupo. Do mais antigo ao mais recente. */
+  const seenOf = (g: Group) => (g.head.kind === 'face' || g.head.kind === 'placa'
+    ? alerts.filter((x) => x.kind === g.head.kind && subjectKey(x) === subjectKey(g.head))
+    : g.items).slice().sort((x, y) => x.at - y.at);
+  const openPage = (id: string) => { setOpenKey(null); setStartForm(null); setParam('alerta', id, true); };
+  const newTab = (id: string) => window.open(hrefOf(`/alertas?alerta=${id}`), '_blank', 'noopener');
+
+  // Alerta em página inteira (#/alertas?alerta=ID): a mesma ficha do painel, com imagem e mapa grandes.
+  if (pageId) {
+    const pg = groupAlerts(alerts, grouped).find((x) => x.items.some((y) => y.id === pageId)) ?? null;
+    const back = () => setParam('alerta', null);
+    return (
+      <>
+        {pg ? (
+          <AlertDrawer page key={pg.key} g={pg} seen={seenOf(pg)} onClip={() => setClip(pg.head)} now={now}
+            onNewTab={() => newTab(pg.head.id)} onClose={back} onAct={(a) => act([pg.key], a, [pg])} toast={toast} />
+        ) : (
+          <div className="idp"><div className="idp-missing"><div className="dv-empty">
+            <span className="dv-empty__ic"><Icon name="search" /></span>
+            <b>Alerta não encontrado</b>
+            <span>Ele pode ter chegado depois que esta aba foi aberta, ou o link está incompleto.</span>
+            <Button icon="arrowLeft" onClick={back}>Voltar para a fila</Button>
+          </div></div></div>
+        )}
+        {clip && <ClipModal a={clip} onClose={() => setClip(null)} toast={toast} />}
+      </>
+    );
+  }
+
   // Ocorrências moram numa aba da Fila: um alerta reconhecido ou encaminhado vira ocorrência.
   if (tab === 'ocorrencias') {
     return <OccurrencesPage screen={screen} tabs={(
@@ -207,7 +243,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
   }
 
   return (
-    <div className={`dv lc al${open && wide ? ' is-split' : ''}`}>
+    <div className="dv lc al">
       <div className="dv-main">
         <PageHeader
           title={screen.label}
@@ -258,6 +294,11 @@ export function AlertsPage({ screen }: { screen: Screen }) {
                 <b>{groups.length.toLocaleString('pt-BR')}</b> {grouped ? (groups.length === 1 ? 'grupo' : 'grupos') : (groups.length === 1 ? 'alerta' : 'alertas')}
                 {grouped && <span> · {hits.length.toLocaleString('pt-BR')} alertas</span>}
               </span>
+              {(quick === 'face' || quick === 'placa') && (
+                <Button icon="external" className="al-newtab" onClick={() => window.open(hrefOf(`/alertas?${new URLSearchParams({ ...(tab !== 'pendente' ? { aba: tab } : {}), tipo: quick })}`), '_blank', 'noopener')}>
+                  Abrir {quick === 'face' ? 'Pessoas' : 'Placas'} em nova aba
+                </Button>
+              )}
               <span className="dv-tools__sp" />
               <label className="nx-input dv-search">
                 <Icon name="search" size={16} />
@@ -293,6 +334,39 @@ export function AlertsPage({ screen }: { screen: Screen }) {
               </div>
             )}
 
+            {quick === 'placa' ? (
+              <div className="al-pwrap">
+                {shown.length > 0 && (
+                  <div className="al-pbar">
+                    <Checkbox label="Selecionar todos" checked={allOn} indeterminate={!allOn && someOn}
+                      onChange={() => setSel((s) => { const n = new Set(s); shown.forEach((g) => (allOn ? n.delete(g.key) : n.add(g.key))); return n; })}>
+                      <span>Selecionar todos</span>
+                    </Checkbox>
+                  </div>
+                )}
+                <div className="al-pgrid" role="list" aria-label="Alertas de placa">
+                  {shown.map((g) => (
+                    <PlateCard key={g.key} g={g} now={now} tab={stOf(g)} fwdView={tab === 'encaminhado'} sel={sel.has(g.key)} open={openKey === g.key} fresh={g.items.some((x) => fresh.has(x.id))}
+                      onSel={(v) => setSel((s) => { const n = new Set(s); if (v) n.add(g.key); else n.delete(g.key); return n; })}
+                      onOpen={() => { setStartForm(null); setOpenKey(openKey === g.key ? null : g.key); }}
+                      onAck={() => act([g.key], { type: 'ack' })}
+                      onQuick={(f) => (f === 'fp' ? setFpKeys([g.key]) : f === 'fwd' ? setFwdKey(g.key) : f === 'reopen' ? act([g.key], { type: 'reopen' }) : openWith(g.key, f))}
+                      onMore={(el) => setRowMenu(rowMenu?.key === g.key ? null : { el, key: g.key })} />
+                  ))}
+                </div>
+                {groups.length > limit && (
+                  <div className="al-more"><Button onClick={() => setLimit((x) => x + PAGE)}>Mostrar mais {Math.min(PAGE, groups.length - limit)}</Button><span>{limit} de {groups.length.toLocaleString('pt-BR')}</span></div>
+                )}
+                {groups.length === 0 && (
+                  <div className="dv-empty">
+                    <span className="dv-empty__ic"><Icon name={anyFilter && (nq || nF || mine) ? 'search' : 'car'} /></span>
+                    <b>Nenhum alerta de placa</b>
+                    <span>{nq || nF || mine ? 'Revise a busca ou os filtros aplicados.' : 'Leituras de placas das watchlists aparecem aqui assim que chegam.'}</span>
+                    {(nq || nF || mine) ? <Button onClick={clearAll}>Limpar filtros</Button> : null}
+                  </div>
+                )}
+              </div>
+            ) : (
             <div className={`dv-table al-table${tab === 'encaminhado' ? ' is-fwd' : ''}`} role="table" aria-label="Alertas">
               <div className="dv-tr dv-th" role="row">
                 <span className="dv-c dv-c--chk" role="columnheader">
@@ -327,6 +401,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
                 </div>
               )}
             </div>
+            )}
           </section>
         </div>
 
@@ -350,21 +425,19 @@ export function AlertsPage({ screen }: { screen: Screen }) {
         )}
       </div>
 
-      {open && (() => {
-        const drawer = (
-            <AlertDrawer key={open.key + (startForm ?? '')} g={open} startForm={startForm} onClip={() => setClip(open.head)} now={now} pos={[groups.findIndex((x) => x.key === open.key) + 1, groups.length]}
+      {/* Painel por cima da fila, como nas outras telas. ↑/↓ seguem percorrendo a lista. */}
+      {open && createPortal(
+        <div className="nx-sheet-back is-soft" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpenKey(null); }}>
+          <div className="nx-sheet dv-dsheet" style={{ width: 'min(520px, 100%)' }}>
+            <AlertDrawer key={open.key + (startForm ?? '')} g={open} seen={seenOf(open)} startForm={startForm} onClip={() => setClip(open.head)} now={now} pos={[groups.findIndex((x) => x.key === open.key) + 1, groups.length]}
               onPrev={() => { const i = groups.findIndex((x) => x.key === open.key); if (i > 0) setOpenKey(groups[i - 1].key); }}
               onNext={() => { const i = groups.findIndex((x) => x.key === open.key); if (groups[i + 1]) setOpenKey(groups[i + 1].key); }}
+              onExpand={() => openPage(open.head.id)} onNewTab={() => newTab(open.head.id)}
               onClose={() => { setOpenKey(null); setStartForm(null); }} onAct={(a) => act([open.key], a)} toast={toast} />
-        );
-        // Lado a lado: em telas largas o painel fica ao lado da lista, que continua visível e clicável.
-        return wide ? <div className="al-dock">{drawer}</div> : createPortal(
-          <div className="nx-sheet-back is-soft" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpenKey(null); }}>
-            <div className="nx-sheet dv-dsheet" style={{ width: 'min(520px, 100%)' }}>{drawer}</div>
-          </div>,
-          document.body,
-        );
-      })()}
+          </div>
+        </div>,
+        document.body,
+      )}
 
       {filterBtn && (() => {
         const g = F_GROUPS.find((x) => x.key === filterBtn.key)!;
@@ -395,6 +468,8 @@ export function AlertsPage({ screen }: { screen: Screen }) {
         return (
           <Menu anchor={rowMenu.el} onClose={() => setRowMenu(null)}>
             <NavItem role="menuitem" icon="panel" label="Abrir detalhes" onClick={close(() => setOpenKey(g.key))} />
+            <NavItem role="menuitem" icon="expand" label="Abrir em página inteira" onClick={close(() => openPage(g.head.id))} />
+            <NavItem role="menuitem" icon="external" label="Abrir em nova aba" onClick={close(() => newTab(g.head.id))} />
             {tab !== 'encerrado' && <NavItem role="menuitem" icon="thumbDown" label="Falso positivo…" onClick={close(() => setFpKeys([g.key]))} />}
             {tab !== 'encerrado' && <NavItem role="menuitem" icon="forward" label="Encaminhar…" onClick={close(() => setFwdKey(g.key))} />}
             {tab !== 'encerrado' && <NavItem role="menuitem" icon="outcome" label="Encerrar com desfecho…" onClick={close(() => openWith(g.key, 'close'))} />}
@@ -468,14 +543,6 @@ function FwdDialog({ a, n, onCancel, onConfirm }: { a: Alert; n: number; onCance
   );
 }
 
-/** Lado a lado só cabe a partir de 1100 px; abaixo disso o painel abre por cima da lista. */
-function useWide() {
-  const q = '(min-width: 1100px)';
-  const [w, setW] = useState(() => window.matchMedia(q).matches);
-  useEffect(() => { const m = window.matchMedia(q); const f = () => setW(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
-  return w;
-}
-
 function SoundBtn({ on, onClick }: { on: boolean; onClick: () => void }) {
   const t = useTooltip(on ? 'Desativar alerta sonoro' : 'Ativar alerta sonoro', undefined, true, 'bottom');
   return (
@@ -544,6 +611,45 @@ function Row({ g, now, tab, fwdView, sel, open, fresh, onSel, onOpen, onAck, onQ
         </>}
         {tab === 'pendente' && <Button icon="check" className="al-ack" onClick={onAck}>{n > 1 ? `Reconhecer ${n}` : 'Reconhecer'}</Button>}
         {tab === 'encerrado' && <Button icon="replay" className="al-ack" onClick={() => onQuick('reopen')}>Reabrir</Button>}
+        <IconButton icon="more" label="Mais ações" onClick={(e) => onMore(e.currentTarget)} tipPlace="top" />
+      </span>
+    </div>
+  );
+}
+
+/** Alerta de placa em card: a leitura (veículo + placa) em destaque, como nas buscas de veículo. */
+function PlateCard({ g, now, tab, fwdView, sel, open, fresh, onSel, onOpen, onAck, onQuick, onMore }: Omit<RowProps, 'onClip'>) {
+  const a = g.head;
+  const c = CAMS[a.cam];
+  const n = g.items.length;
+  const resp = fwdView ? `${a.fwdTo} · ${a.status === 'pendente' ? 'aguardando' : STATUS_LABEL[a.status].toLowerCase()}`
+    : tab === 'pendente' ? (a.fwdTo ? `Encaminhado a ${a.fwdTo}` : null)
+    : tab === 'reconhecido' ? `Reconhecido por ${a.ackBy}`
+    : a.outcome ?? null;
+  return (
+    <div role="listitem" tabIndex={0} aria-label={`Placa ${a.plate}, ${a.list}, ${camName(c)}, ${when(g.last, now)}`}
+      className={`al-pcard${sel ? ' is-sel' : ''}${open ? ' is-open' : ''}${fresh ? ' is-fresh' : ''}`}
+      onClick={onOpen} onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === 'Enter') onOpen(); if (e.key === ' ') { e.preventDefault(); onSel(!sel); } }}>
+      <span className="al-pcard__img">
+        <span className="al-clip__grid" />
+        <PlateShot a={a} />
+        <span className="al-pcard__chk" onClick={(e) => e.stopPropagation()}><Checkbox label={`Selecionar placa ${a.plate}`} checked={sel} onChange={onSel} /></span>
+        <span className="fc-det al-pcard__score">{a.score}%</span>
+        {n > 1 && <N n={n} sp={span(g.first, g.last)} />}
+      </span>
+      <span className="al-pcard__body">
+        <b title={a.list}>{a.list}</b>
+        <span className="al-pcard__meta"><span>{camName(c)}</span><time title={ago(g.last, now)}>{when(g.last, now)}</time></span>
+        {resp && <span className="al-pcard__resp">{resp}</span>}
+      </span>
+      <span className="al-pcard__foot" onClick={(e) => e.stopPropagation()}>
+        {tab === 'pendente' && <Button icon="check" className="al-ack" onClick={onAck}>{n > 1 ? `Reconhecer ${n}` : 'Reconhecer'}</Button>}
+        {tab === 'encerrado' && <Button icon="replay" className="al-ack" onClick={() => onQuick('reopen')}>Reabrir</Button>}
+        <span className="dv-tools__sp" />
+        {tab !== 'encerrado' && <>
+          <QA className="al-qa" icon="thumbDown" label="Falso positivo" onClick={() => onQuick('fp')} />
+          <QA className="al-qa" icon="forward" label="Encaminhar" onClick={() => onQuick('fwd')} />
+        </>}
         <IconButton icon="more" label="Mais ações" onClick={(e) => onMore(e.currentTarget)} tipPlace="top" />
       </span>
     </div>
