@@ -5,6 +5,7 @@ import { DevicesPage } from './devices/DevicesPage';
 import { LocationsPage } from './locations/LocationsPage';
 import { WatchlistsPage } from './watchlists/WatchlistsPage';
 import { FacesPage } from './faces/FacesPage';
+import { PlatesPage } from './plates/PlatesPage';
 import { AlertsPage } from './alerts/AlertsPage';
 import { TraitsPage } from './traits/TraitsPage';
 import { UsersPage } from './users/UsersPage';
@@ -30,6 +31,7 @@ export const PAGES: Partial<Record<string, ComponentType<{ screen: Screen }>>> =
   locais: LocationsPage,
   watch: WatchlistsPage,
   faces: FacesPage,
+  placas: PlatesPage,
   alertas: AlertsPage,
   caracteristicas: TraitsPage,
   users: UsersPage,
