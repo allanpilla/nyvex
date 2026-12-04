@@ -38,6 +38,7 @@ export const NAV: NavGroup[] = [
     { id: 'painel', path: '/painel', label: 'Painel operacional', icon: 'painel', description: 'KPIs, mapa 3D com mapa de calor, ocorrências e alertas prioritários.' },
     { id: 'watch', actions: ['Nova lista'], path: '/listas-de-observacao', label: 'Listas de observação', icon: 'eye', description: 'Listas de pessoas e veículos acompanhados (watchlists).' },
     { id: 'faces', path: '/faces-ao-vivo', label: 'Faces ao vivo', icon: 'faces', description: 'Grade de faces capturadas em tempo real.' },
+    { id: 'placas', path: '/placas-ao-vivo', label: 'Placas ao vivo', icon: 'car', description: 'Grade de placas lidas pelas câmeras LPR em tempo real.' },
     { id: 'alertas', actions: ['Triar em lote'], path: '/alertas', label: 'Fila de alertas', icon: 'alert', count: '3.772', description: 'Alertas de face, placa e vídeo aguardando triagem.' },
     { id: 'caracteristicas', path: '/caracteristicas', label: 'Características', icon: 'search', description: 'Busca de pessoas vistas pelas câmeras pela aparência (roupa, idade, acessórios).' },
     { id: 'matriz', path: '/matriz-de-relacionamento', label: 'Matriz de relacionamento', icon: 'grid', description: 'Quantas vezes pessoas e veículos sem cadastro foram vistos juntos no campus (antigas Rede de placas e Teia de relacionamento).' },
