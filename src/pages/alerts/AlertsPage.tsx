@@ -276,13 +276,22 @@ export function AlertsPage({ screen }: { screen: Screen }) {
               {cards.map((c) => {
                 const n = kcount(c.k);
                 const on = quick === c.k;
-                return (
+                const card = (
                   <CardBtn key={c.k} hint={c.hint} aria-pressed={on}
                     className={`dv-card is-neutral${on ? ' is-on' : ''}${n === 0 && c.k !== 'all' ? ' is-zero' : ''}`}
                     onClick={() => { setQuick(on || c.k === 'all' ? 'all' : c.k); setLimit(PAGE); }}>
                     <span className="dv-card__top"><Icon name={c.icon} size={16} />{c.label}</span>
                     <b>{n.toLocaleString('pt-BR')}</b>
                   </CardBtn>
+                );
+                // Pessoas e Placas abrem também em outra aba, já filtradas.
+                if (c.k !== 'face' && c.k !== 'placa') return card;
+                return (
+                  <span key={c.k} className="al-cardwrap">
+                    {card}
+                    <IconButton icon="external" className="al-cardtab" label={`Abrir ${c.label} em nova aba`} tipPlace="bottom"
+                      onClick={() => window.open(hrefOf(`/alertas?${new URLSearchParams({ ...(tab !== 'pendente' ? { aba: tab } : {}), tipo: c.k })}`), '_blank', 'noopener')} />
+                  </span>
                 );
               })}
             </div>
@@ -294,11 +303,6 @@ export function AlertsPage({ screen }: { screen: Screen }) {
                 <b>{groups.length.toLocaleString('pt-BR')}</b> {grouped ? (groups.length === 1 ? 'grupo' : 'grupos') : (groups.length === 1 ? 'alerta' : 'alertas')}
                 {grouped && <span> · {hits.length.toLocaleString('pt-BR')} alertas</span>}
               </span>
-              {(quick === 'face' || quick === 'placa') && (
-                <Button icon="external" className="al-newtab" onClick={() => window.open(hrefOf(`/alertas?${new URLSearchParams({ ...(tab !== 'pendente' ? { aba: tab } : {}), tipo: quick })}`), '_blank', 'noopener')}>
-                  Abrir {quick === 'face' ? 'Pessoas' : 'Placas'} em nova aba
-                </Button>
-              )}
               <span className="dv-tools__sp" />
               <label className="nx-input dv-search">
                 <Icon name="search" size={16} />
