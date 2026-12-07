@@ -27,6 +27,7 @@
   display: grid; place-items: center; font-size: 12px; font-weight: 500;
   background: var(--nx-tonal-bg); color: var(--nx-tonal-fg);
 }
+.nx-avatar > img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
 .nx-avatar--online::after {
   content: ''; position: absolute; right: -1px; bottom: -1px;
   width: 10px; height: 10px; border-radius: 50%;

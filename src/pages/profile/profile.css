@@ -1,0 +1,40 @@
+/* Meu perfil: mesmo esqueleto de Configurações (.st-*), com o cartão do usuário acima das seções. */
+.pf-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pf-card.dv-tcard { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px; }
+.pf-card .nx-avatar--online::after { width: 12px; height: 12px; box-shadow: 0 0 0 3px var(--nx-bg-surface); }
+.pf-card__who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pf-card__who b { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--nx-text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-card__who span { font-size: 12px; color: var(--nx-text-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-card__tags { flex-basis: 100%; display: flex; gap: 6px; padding-left: 68px; margin-top: -6px; }
+.pf-card__tags .nx-badge { align-self: auto; }
+
+.pf-photo { display: flex; align-items: center; gap: 8px; }
+.pf-photo .nx-avatar { margin-right: 4px; }
+.pf-in { width: 100%; }
+.pf-in .nx-input { height: 36px; }
+.pf-lock { color: var(--nx-text-soft); }
+
+.pf-sessions { margin-top: 12px; }
+.pf-sessions li { padding: 10px 12px; gap: 12px; }
+.pf-when { flex: none; font-size: 12px; color: var(--nx-text-soft); white-space: nowrap; }
+.pf-when .nx-badge { align-self: auto; }
+.pf-sessions__foot { display: flex; align-items: center; gap: 8px; padding: 14px 0 4px; }
+
+.pf-sum.us-rd__sum { margin: 12px 0 8px; }
+.pf-sum__role { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.pf-mods { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.pf-mods li { display: grid; grid-template-columns: minmax(0, 1fr) 160px 84px; align-items: center; gap: 16px; padding: 9px 2px; border-bottom: 1px solid var(--nx-stroke); font-size: 13px; }
+.pf-mods li:last-child { border-bottom: 0; }
+.pf-mods__l { color: var(--nx-text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-mods__bar { height: 4px; border-radius: 99px; background: var(--nx-bg-badge); overflow: hidden; }
+.pf-mods__bar i { display: block; height: 100%; border-radius: inherit; background: var(--nx-primary); }
+.pf-mods__n { text-align: right; font-size: 12px; color: var(--nx-text-sub); font-variant-numeric: tabular-nums; }
+.pf-mods li.is-none .pf-mods__l, .pf-mods li.is-none .pf-mods__n { color: var(--nx-text-soft); }
+
+@container dvmain (max-width: 760px) {
+  .pf-side { gap: 8px; }
+  .pf-card__tags { display: none; }
+  .pf-mods li { grid-template-columns: minmax(0, 1fr) 80px; }
+  .pf-mods__bar { display: none; }
+  .pf-sessions li { flex-wrap: wrap; }
+}

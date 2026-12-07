@@ -3,6 +3,7 @@ import { Avatar, Icon, IconButton, NavItem, useTooltip, useTooltipApi } from '..
 import { NAV, type NavGroup, type Screen } from '../navigation';
 import { isNarrow, useUi } from '../lib/useUi';
 import { UserMenu } from './UserMenu';
+import { profileInitials, ROLE_LABEL, useProfile } from '../lib/profile';
 import { useEffect, useRef, useState } from 'react';
 
 function SideItem({ screen, active }: { screen: Screen; active: boolean }) {
@@ -108,6 +109,7 @@ function GroupIcon({ group, pathname, openId, setOpenId }: { group: NavGroup; pa
 
 export function Sidebar() {
   const { collapsed, setCollapsed, theme, toggleTheme, setPaletteOpen } = useUi();
+  const me = useProfile();
   const { pathname } = useLocation();
   const { hide } = useTooltipApi();
   const [userOpen, setUserOpen] = useState(false);
@@ -165,10 +167,10 @@ export function Sidebar() {
             {...userTip}
             onClick={(e) => { e.stopPropagation(); hide(); setUserOpen((o) => !o); }}
           >
-            <Avatar initials="AF" online />
+            <Avatar initials={profileInitials(me.name)} photo={me.photo} online />
             <span className="nx-sb__who">
-              <b>Nome do usuário</b>
-              <span>Administrador · Operacional</span>
+              <b>{me.name}</b>
+              <span>{ROLE_LABEL[me.role] ?? me.role} · {me.team}</span>
             </span>
             <Icon name="updown" className="nx-sb__updown" />
           </button>

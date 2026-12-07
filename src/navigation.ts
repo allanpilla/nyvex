@@ -71,6 +71,7 @@ export const NAV: NavGroup[] = [
  */
 export const HIDDEN: Screen[] = [
   { id: 'engines', path: '/engines', label: 'Engines', icon: 'stack', group: 'Administração', hidden: true, description: 'Saúde dos serviços especialistas (face, placas, vídeo e rotas), sondada agora.' },
+  { id: 'perfil', path: '/perfil', label: 'Meu perfil', icon: 'idcard', group: null, hidden: true, description: 'Seus dados, senha, sessões, notificações e o que seu papel permite.' },
 ];
 
 export const SCREENS: Screen[] = [...NAV.flatMap((g) => g.items), ...HIDDEN];
