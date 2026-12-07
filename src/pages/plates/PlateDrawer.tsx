@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Badge, Button, Icon, IconButton, Menu, NavItem } from '../../ds/components';
 import { copy } from '../devices/parts';
-import { Plate, PlateShot } from './PlateShot';
+import { Plate, PlateShot, plateSeed } from './PlateShot';
+import { BrandMark, useVehicleLook } from './look';
 import { DIR_LABEL, hms, KIND_LABEL, SRC, STATUS_LABEL, type Read } from './data';
 
 type Props = { f: Read; all: Read[]; onOpen: (id: string) => void; onClose: () => void; toast: (m: string) => void };
@@ -13,6 +14,7 @@ export function PlateDrawer({ f, all, onOpen, onClose, toast }: Props) {
   const [more, setMore] = useState<HTMLElement | null>(null);
   const [review, setReview] = useState<'procede' | 'descartado' | null>(null);
   const s = SRC[f.src];
+  const look = useVehicleLook({ plate: f.plate, shape: f.shape, model: f.model, color: { name: f.color, hex: f.colorHex } }, plateSeed(f.plate));
   const same = all.filter((x) => x.plate === f.plate && x.id !== f.id).slice(0, 8);
   const fromSrc = all.filter((x) => x.src === f.src && x.id !== f.id && x.plate !== f.plate).slice(0, 8);
 
@@ -75,7 +77,9 @@ export function PlateDrawer({ f, all, onOpen, onClose, toast }: Props) {
 
         <dl className="dv-info">
           <div className="dv-info__row"><dt>Tipo</dt><dd><Badge tone={f.kind === 'watchlist' ? 'danger' : f.kind === 'observacao' ? 'warning' : 'neutral'}>{KIND_LABEL[f.kind]}</Badge></dd></div>
-          <div className="dv-info__row"><dt>Veículo</dt><dd>{f.model || <span className="fc-muted">Modelo não reconhecido</span>}</dd></div>
+          <div className="dv-info__row"><dt>Veículo</dt><dd>{look.brand ? <span className="pl-vline is-brand"><BrandMark brand={look.brand} /><span><b>{look.brand}</b> {look.model}</span></span> : <span className="fc-muted">Modelo não reconhecido</span>}</dd></div>
+          <div className="dv-info__row"><dt>Tipo de veículo</dt><dd>{look.type}</dd></div>
+          {look.color && <div className="dv-info__row"><dt>Cor</dt><dd><span className="pl-color"><i style={{ background: look.color.hex }} />{look.color.name}</span></dd></div>}
           {f.owner && <div className="dv-info__row"><dt>Responsável</dt><dd>{f.owner}</dd></div>}
           {f.match && <div className="dv-info__row"><dt>Motivo</dt><dd>{f.match.reason}</dd></div>}
           {f.dir && <div className="dv-info__row"><dt>Sentido</dt><dd>{DIR_LABEL[f.dir]}</dd></div>}

@@ -4,7 +4,8 @@ import { Button, Icon, IconButton, PageHeader, useTooltip } from '../../ds/compo
 import type { Screen } from '../../navigation';
 import { useUi } from '../../lib/useUi';
 import { PlateDrawer } from './PlateDrawer';
-import { Plate, PlateShot } from './PlateShot';
+import { Plate, PlateShot, plateSeed } from './PlateShot';
+import { BrandLine, TypeLine, useVehicleLook } from './look';
 import { FEED_MAX, initialReads, KIND_LABEL, makeRead, rand, SRC, hms, type Read } from './data';
 import '../mural/mural.css';
 import '../devices/devices.css';
@@ -68,7 +69,7 @@ export function PlatesPage({ screen }: { screen: Screen }) {
 
         <div className="fc-body">
           <div className="fc-wall" ref={wallRef}>
-            <div className="fc-grid pl-grid">
+            <div className="pl-grid">
               {reads.map((f) => <ReadCard key={f.id} f={f} fresh={fresh.has(f.id)} on={openId === f.id} onOpen={() => setOpenId(openId === f.id ? null : f.id)} />)}
             </div>
           </div>
@@ -87,24 +88,29 @@ export function PlatesPage({ screen }: { screen: Screen }) {
   );
 }
 
-/* ───────────── card: recorte do veículo + placa lida + selo de alerta ───────────── */
+/* ───────────── card: foto do veículo, placa e situação, marca/modelo, tipo/cor, câmera e hora ───────────── */
 
 function ReadCard({ f, fresh, on, onOpen }: { f: Read; fresh: boolean; on: boolean; onOpen: () => void }) {
   const s = SRC[f.src];
-  const tip = useTooltip(f.kind === 'observacao' ? 'Veículo não cadastrado · em observação' : f.kind === 'watchlist' ? `Match: ${f.plate} · ${f.match!.list}` : '', undefined, f.kind !== 'comum', 'top');
+  const look = useVehicleLook({ plate: f.plate, shape: f.shape, model: f.model, color: { name: f.color, hex: f.colorHex } }, plateSeed(f.plate));
   return (
-    <button type="button" className={`fc-card pl-card is-${f.kind}${fresh ? ' is-fresh' : ''}${on ? ' is-on' : ''}`} onClick={onOpen}
+    <button type="button" className={`pl-vcard is-${f.kind}${fresh ? ' is-fresh' : ''}${on ? ' is-on' : ''}`} onClick={onOpen}
       aria-label={`${KIND_LABEL[f.kind]}, placa ${f.plate}, ${s.name}, ${hms(f.at)}`}>
-      <PlateShot r={f} night={s.ir} />
-      {f.kind !== 'comum' && (
-        <span className="fc-card__top">
-          <span className={`fc-tag is-${f.kind}`} {...tip}>
-            <Icon name={f.kind === 'watchlist' ? 'eye' : 'warn'} size={12} />
-            <span className="fc-tag__l">{f.kind === 'watchlist' ? f.match!.list : 'Observação'}</span>
-          </span>
-        </span>
-      )}
-      <span className="pl-card__foot"><Plate plate={f.plate} size="sm" /></span>
+      <span className="pl-vcard__img"><PlateShot r={f} night={s.ir} /></span>
+      <span className="pl-vcard__row">
+        <Plate plate={f.plate} size="sm" />
+        <Status f={f} />
+      </span>
+      <BrandLine look={look} />
+      <TypeLine look={look} />
+      <span className="pl-vline pl-muted"><span className="pl-vline__i is-cut"><Icon name="camera" size={14} /><span>{s.name} · {hms(f.at)}</span></span></span>
     </button>
   );
+}
+
+function Status({ f }: { f: Read }) {
+  const tip = useTooltip(f.kind === 'watchlist' ? `${f.match!.list} · ${f.match!.reason}` : '', undefined, f.kind === 'watchlist', 'top');
+  if (f.kind === 'comum') return <span className="pl-status is-comum"><Icon name="check" size={14} />Cadastrado</span>;
+  if (f.kind === 'observacao') return <span className="pl-status is-observacao"><Icon name="warn" size={14} />Não cadastrado</span>;
+  return <span className="pl-status is-watchlist" {...tip}><Icon name="eye" size={14} /><span>{f.match!.list}</span></span>;
 }

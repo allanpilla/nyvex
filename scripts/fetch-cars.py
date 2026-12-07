@@ -15,7 +15,7 @@ PLAN = {
                    'Honda Civic', 'Honda City', 'Renault Kwid', 'Nissan Versa', 'Volkswagen Virtus', 'Fiat Cronos', 'Peugeot 208', 'Toyota Yaris']),
     'suv': (30, ['Jeep Compass', 'Jeep Renegade', 'Hyundai Creta', 'Volkswagen T-Cross', 'Chevrolet Tracker', 'Nissan Kicks', 'Fiat Strada',
                  'Volkswagen Saveiro', 'Toyota Hilux', 'Fiat Toro', 'Honda HR-V', 'Renault Duster', 'Volkswagen Nivus']),
-    'moto': (15, ['Honda CG 160', 'Honda CG 150', 'Honda Biz', 'Yamaha Fazer', 'Yamaha Factor', 'Honda XRE 300', 'Honda Pop 110', 'Honda Titan']),
+    'moto': (15, ['Honda CG 160', 'Honda CG 150', 'Honda Biz', 'Yamaha Fazer', 'Yamaha Factor', 'Honda XRE 300', 'Honda Pop 110', 'Honda Titan', 'Honda CB 300', 'Honda PCX', 'Honda Bros', 'Yamaha YBR', 'Yamaha Crosser', 'Yamaha NMAX', 'Honda CB 500']),
     'caminhao': (8, ['Mercedes-Benz Accelo', 'Volkswagen Delivery', 'Volkswagen Constellation', 'Mercedes-Benz Atego', 'Ford Cargo', 'Iveco Daily']),
 }
 BAD = re.compile(r'interior|engine|motor|badge|logo|emblem|wheel|rim|dash|cockpit|seat|light|lamp|grill|detail|badging|crash|wreck|toy|model car|scale|lego|drawing|ad\b|brochure', re.I)
@@ -54,7 +54,7 @@ def main():
                     lic = meta.get('LicenseShortName', {}).get('value', '')
                     w, h = ii.get('width', 0), ii.get('height', 1)
                     if title in seen or BAD.search(title) or not LIC.match(lic) or ii.get('mime') not in ('image/jpeg', 'image/png') \
-                            or not ii.get('thumburl') or w < 800 or not (1.15 < w / h < 2.2) or m.split()[-1].lower() not in title.lower():
+                            or not ii.get('thumburl') or w < 800 or not ((0.95 if kind == 'moto' else 1.15) < w / h < 2.2) or m.split()[-1].lower() not in title.lower():
                         continue
                     seen.add(title)
                     f = f'{OUT}/{kind}-{got:02d}.jpg'
