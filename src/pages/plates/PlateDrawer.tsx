@@ -76,7 +76,6 @@ export function PlateDrawer({ f, all, onOpen, onClose, toast }: Props) {
         <dl className="dv-info">
           <div className="dv-info__row"><dt>Tipo</dt><dd><Badge tone={f.kind === 'watchlist' ? 'danger' : f.kind === 'observacao' ? 'warning' : 'neutral'}>{KIND_LABEL[f.kind]}</Badge></dd></div>
           <div className="dv-info__row"><dt>Veículo</dt><dd>{f.model || <span className="fc-muted">Modelo não reconhecido</span>}</dd></div>
-          <div className="dv-info__row"><dt>Cor</dt><dd><span className="pl-color"><i style={{ background: f.colorHex }} />{f.color}</span></dd></div>
           {f.owner && <div className="dv-info__row"><dt>Responsável</dt><dd>{f.owner}</dd></div>}
           {f.match && <div className="dv-info__row"><dt>Motivo</dt><dd>{f.match.reason}</dd></div>}
           {f.dir && <div className="dv-info__row"><dt>Sentido</dt><dd>{DIR_LABEL[f.dir]}</dd></div>}
