@@ -162,20 +162,70 @@
 @container (max-width: 1100px) { .al-table.is-fwd .dv-tr { --cols: 40px minmax(220px, 2fr) minmax(160px, 1fr) minmax(140px, 1fr) 272px; } .al-table.is-fwd .al-c--when { display: none; } }
 @container (max-width: 860px) { .al-table.is-fwd .dv-tr { --cols: 40px minmax(0, 1.6fr) minmax(140px, 1fr) 160px; } .al-table.is-fwd .al-c--reason { display: none; } }
 
-/* Lado a lado: lista à esquerda, alerta aberto (com a imagem) à direita */
-.al-dock { width: 480px; flex: none; min-height: 0; display: flex; border-left: 1px solid var(--nx-stroke); background: var(--nx-bg-surface); }
-.al-dock .dv-drawer { width: 100%; height: 100%; animation: none; }
-.al.is-split .al-foot { display: none; }
-/* Na lista ao lado do painel: alerta, motivo, quando e Reconhecer; as ações rápidas ficam no painel */
-.al.is-split .al-table .dv-tr { --cols: 40px minmax(0, 1.6fr) minmax(150px, 1fr) 84px 168px; }
-.al.is-split .al-table .al-c--when { display: flex; }
-.al.is-split .al-table .al-c--cam, .al.is-split .al-table .al-c--trail, .al.is-split .al-table .al-acts-row .al-qa { display: none; }
-.al.is-split .al-table.is-fwd .dv-tr { --cols: 40px minmax(0, 1.4fr) minmax(150px, 1fr) 168px; }
-.al.is-split .al-table.is-fwd .al-c--trail { display: flex; }
-.al.is-split .al-table.is-fwd .al-c--reason, .al.is-split .al-table.is-fwd .al-c--when { display: none; }
-.al.is-split .al-acts-row .al-ack { min-width: 0; }
 
 /* Ícone do alerta na linha: botão que abre o pop-up do alerta (clipe de 20 s). */
 .al-thumbbtn { display: inline-flex; flex: none; padding: 0; border: 0; background: none; border-radius: var(--nx-radius-sm, 8px); cursor: pointer; }
 .al-thumbbtn:hover .al-thumb { outline: 2px solid var(--nx-stroke-strong, rgba(255,255,255,.25)); outline-offset: 1px; }
 .al-thumbbtn:focus-visible { outline: 2px solid var(--nx-focus, #4c8dff); outline-offset: 2px; }
+
+/* Placas em cards: a leitura (veículo + placa Mercosul) em destaque */
+.al-pwrap { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.al-pbar { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 2px; font-size: 13px; color: var(--nx-text-sub); }
+.al-pgrid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); }
+.al-pcard { position: relative; display: flex; flex-direction: column; border-radius: var(--nx-radius-lg); border: 1px solid var(--nx-stroke); background: var(--nx-bg-surface); overflow: hidden; cursor: pointer; outline: 0; transition: border-color .12s, box-shadow .12s, background .12s; }
+.al-pcard:hover { background: color-mix(in srgb, var(--nx-bg-hover) 55%, var(--nx-bg-surface)); box-shadow: 0 4px 12px rgba(0, 0, 0, .28), 0 1px 2px rgba(0, 0, 0, .2); }
+[data-theme='light'] .al-pcard:hover { box-shadow: 0 4px 12px rgba(10, 13, 20, .08), 0 1px 2px rgba(10, 13, 20, .05); }
+.al-pcard:focus-visible, .al-pcard.is-open { border-color: var(--nx-primary); }
+.al-pcard.is-sel { border-color: color-mix(in srgb, var(--nx-primary) 70%, transparent); background: color-mix(in srgb, var(--nx-primary) 6%, var(--nx-bg-surface)); }
+.al-pcard.is-fresh { animation: al-fresh 2.2s ease-out; }
+.al-pcard__img { position: relative; aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; background: radial-gradient(120% 90% at 50% 100%, #2a3140, #12161d 70%); isolation: isolate; }
+.al-pcard__chk { position: absolute; left: 8px; top: 8px; z-index: 2; padding: 3px; border-radius: 6px; background: rgba(6, 8, 13, .55); backdrop-filter: blur(6px); opacity: 0; transition: opacity .12s; }
+.al-pcard:hover .al-pcard__chk, .al-pcard.is-sel .al-pcard__chk, .al-pcard__chk:focus-within { opacity: 1; }
+.al-pcard__score { position: absolute; right: 8px; top: 8px; z-index: 2; }
+.al-pcard__img .al-n { position: absolute; right: 8px; bottom: 8px; z-index: 2; margin: 0; background: rgba(6, 8, 13, .62); color: #fff; }
+.al-pcard__body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 4px; min-width: 0; }
+.al-pcard__body > b { font-size: 13px; line-height: 18px; font-weight: 500; color: var(--nx-text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-pcard__meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--nx-text-soft); min-width: 0; }
+.al-pcard__meta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.al-pcard__meta time { flex: none; font-variant-numeric: tabular-nums; }
+.al-pcard__resp { font-size: 12px; color: var(--nx-text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-pcard__foot { display: flex; align-items: center; gap: 2px; padding: 6px 8px 8px 12px; cursor: default; }
+.al-pcard__foot .al-ack { height: 28px; padding: 0 10px; font-size: 12px; }
+.al-pcard__foot .al-qa { color: var(--nx-text-soft); }
+.al-pcard__foot .al-qa:hover { color: var(--nx-text-main); }
+
+/* Leitura da placa (card, painel e página) */
+.al-pshot { position: relative; z-index: 1; width: 100%; height: 100%; display: grid; place-items: center; }
+.al-pshot .tr-veh { width: 62%; height: auto; transition: transform .2s var(--nx-ease); }
+.al-pcard:hover .al-pshot .tr-veh { transform: scale(1.04); }
+.al-pshot__plate { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); box-shadow: 0 2px 10px rgba(0, 0, 0, .45); border-radius: 4px; }
+.al-pshot.is-lg .tr-veh { width: 54%; }
+.al-pshot.is-lg .al-pshot__plate { bottom: 40px; }
+.al-clip.is-plate { background: radial-gradient(120% 90% at 50% 100%, #2a3140, #0b0d12 72%); }
+.al-clip.is-plate .al-clip__meta { display: inline-flex; align-items: center; gap: 8px; z-index: 2; }
+
+/* Onde foi visto */
+.al-seen { display: flex; flex-direction: column; gap: 8px; }
+.al-seen__map { height: 220px; }
+.al-seen__list { max-height: none; }
+.al-seen.is-big { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; }
+.al-seen.is-big .al-seen__map { height: 420px; }
+.al-seen.is-big .al-seen__list { max-height: 420px; align-self: start; }
+.al-seen.is-big > .al-muted { grid-column: 1 / -1; }
+@container idp (max-width: 860px) { .al-seen.is-big { grid-template-columns: 1fr; } .al-seen.is-big .al-seen__map { height: 320px; } }
+
+/* Página inteira do alerta */
+.alp .idp-head .al-thumb { flex: none; }
+.alp .idp-head .nx-ph-head__actions { align-items: center; gap: 8px; }
+.alp .idp-head .al-acts { gap: 8px; }
+.alp-plate { font-family: ui-monospace, 'SF Mono', Menlo, monospace; letter-spacing: .08em; }
+.alp-st { padding: 0 6px; border-radius: 4px; font-size: 11px; font-weight: 500; line-height: 18px; background: var(--nx-bg-badge); color: var(--nx-text-sub); }
+.alp-st.is-pendente { background: rgba(242, 174, 64, .14); color: #f2b45a; }
+[data-theme='light'] .alp-st.is-pendente { color: #a35f00; }
+.alp-content { display: flex; flex-direction: column; gap: 16px; }
+.alp-hero .al-media.is-face { grid-template-columns: repeat(2, minmax(0, 320px)); }
+.alp-hero .al-media.is-face .al-cline { grid-column: 1 / -1; max-width: 648px; }
+.alp-hero .al-clip { max-height: 440px; }
+.alp .idp-side { width: 360px; }
+.alp .idp-side .dv-info__row { grid-template-columns: 104px minmax(0, 1fr); }
+.al-seen .id-rmap__zoom { bottom: auto; }
