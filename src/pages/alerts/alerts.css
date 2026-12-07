@@ -236,3 +236,7 @@
 .al-dfoot .al-form__hint { flex: 1; min-width: 0; }
 .al-ftitle { margin: 0; font-size: 14px; font-weight: 500; color: var(--nx-text-main); }
 .al-drawer .al-seen__map { height: 300px; }
+/* Com foto real do veículo: a foto ocupa o recorte e a placa fica por cima. */
+.al-pshot.has-photo { overflow: hidden; border-radius: inherit; }
+.al-pshot.has-photo .pl-photo { transform: scale(1.04); transition: transform .2s var(--nx-ease); }
+.al-pcard:hover .al-pshot.has-photo .pl-photo { transform: scale(1.08); }

@@ -29,3 +29,9 @@
 .pl-mini span { display: flex; justify-content: space-between; gap: 4px; }
 .pl-mini span b { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-weight: 600; font-size: 10px; letter-spacing: .04em; }
 .pl-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* Foto real: tratamento de câmera de segurança (leve perda de cor e nitidez), P&B no infravermelho. */
+.pl-photo { object-fit: cover; filter: saturate(.7) contrast(.95) brightness(.9) blur(.3px); }
+.pl-photo.is-night { filter: grayscale(1) contrast(1.15) brightness(.85) blur(.4px); }
+.pl-card .pl-photo { transform: scale(1.06); }
+.pl-card:hover .pl-photo { transform: scale(1.1); }
+.pl-hero .pl-photo { width: 100%; height: 100%; }

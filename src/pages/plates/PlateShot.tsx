@@ -1,4 +1,6 @@
-import type { Read } from './data';
+import { useState } from 'react';
+import type { Read, Shape } from './data';
+import { carPhoto, useCarPhotos } from './carPhotos';
 
 /** Placa no padrão Mercosul: faixa azul com “BRASIL”, caracteres pretos. */
 export function Plate({ plate, size = 'md' }: { plate: string; size?: 'sm' | 'md' | 'lg' }) {
@@ -10,11 +12,34 @@ export function Plate({ plate, size = 'md' }: { plate: string; size?: 'sm' | 'md
   );
 }
 
+/** Semente estável por placa: o mesmo veículo aparece sempre com a mesma foto. */
+export const plateSeed = (p: string) => [...p].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7);
+
 /**
- * Recorte da câmera LPR: veículo de frente, ilustrado, com a placa na grade.
+ * Recorte da câmera LPR: foto real do veículo de frente (P&B nas câmeras infravermelhas).
+ * Sem foto disponível, usa a ilustração.
+ */
+export function PlateShot({ r, night }: { r: Pick<Read, 'plate' | 'shape' | 'frame' | 'colorHex'> & { model?: string }; night: boolean }) {
+  const c = useCarPhotos();
+  const [bad, setBad] = useState(false);
+  const src = bad ? null : carPhoto(c, r.shape, plateSeed(r.plate), r.model);
+  if (src) return <CarPhoto src={src} night={night} frame={r.frame} onError={() => setBad(true)} />;
+  return <PlateArt r={r} night={night} />;
+}
+
+export function CarPhoto({ src, night, frame = 0, onError }: { src: string; night: boolean; frame?: number; onError?: () => void }) {
+  // Enquadramento varia um pouco por leitura, como câmeras em posições diferentes.
+  const pos = `${45 + (frame % 5) * 2.5}% ${50 + ((frame >> 3) % 4) * 4}%`;
+  return <img className={`pl-shot pl-photo${night ? ' is-night' : ''}`} src={src} alt="" loading="lazy" draggable={false} style={{ objectPosition: pos }} onError={onError} />;
+}
+
+export type ShotInput = { plate: string; shape: Shape; frame: number; colorHex: string };
+
+/**
+ * Ilustração do recorte: veículo de frente com a placa na grade.
  * O enquadramento varia um pouco por leitura; câmeras infravermelhas ficam em P&B.
  */
-export function PlateShot({ r, night }: { r: Read; night: boolean }) {
+function PlateArt({ r, night }: { r: ShotInput; night: boolean }) {
   const dx = ((r.frame % 7) - 3) * 4;
   const sc = 0.74 + ((r.frame >> 3) % 5) * 0.03;
   const body = r.colorHex;

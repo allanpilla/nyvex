@@ -10,9 +10,12 @@ import { Box } from '../identity/parts';
 import { RouteMap } from '../identity/RouteMap';
 import { Plate } from '../traits/VehicleResults';
 import { Vehicle } from '../traits/Vehicle';
+import { carPhoto, useCarPhotos } from '../plates/carPhotos';
+import { CarPhoto, plateSeed } from '../plates/PlateShot';
 import type { VColor, VType } from '../traits/vehicles';
 import '../identity/identity.css';
 import '../traits/traits.css';
+import '../plates/plates.css';
 
 export type Act =
   | { type: 'ack' }
@@ -373,12 +376,15 @@ const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0))
 /** Veículo lido pela câmera LPR. O alerta não traz modelo nem cor; no protótipo saem da placa, sempre iguais. */
 export const vehOf = (plate: string) => { const h = hash(plate); return { type: VTYPES[h % VTYPES.length], color: VCOLORS[(h >>> 3) % VCOLORS.length] }; };
 
-/** Leitura da placa: veículo de lado com a placa Mercosul em destaque. */
+/** Leitura da placa: foto do veículo (ou ilustração, sem foto) com a placa Mercosul em destaque. */
 export function PlateShot({ a, lg }: { a: Alert; lg?: boolean }) {
   const v = vehOf(a.plate ?? '');
+  const photos = useCarPhotos();
+  const [bad, setBad] = useState(false);
+  const src = bad ? null : carPhoto(photos, v.type === 'suv' ? 'suv' : 'carro', plateSeed(a.plate ?? ''));
   return (
-    <span className={`al-pshot${lg ? ' is-lg' : ''}`}>
-      <Vehicle type={v.type} colors={[v.color]} />
+    <span className={`al-pshot${lg ? ' is-lg' : ''}${src ? ' has-photo' : ''}`}>
+      {src ? <CarPhoto src={src} night={false} onError={() => setBad(true)} /> : <Vehicle type={v.type} colors={[v.color]} />}
       <span className="al-pshot__plate"><Plate plate={a.plate ?? ''} size={lg ? 'md' : 'sm'} /></span>
     </span>
   );

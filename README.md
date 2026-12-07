@@ -28,6 +28,11 @@ src/
 1. Crie `src/pages/MinhaTela.tsx` recebendo `{ screen }`.
 2. Registre em `src/pages/index.tsx`, pelo id do item do menu (ex.: `alertas: AlertasPage`).
 
+## Fotos
+
+- Rostos: `scripts/fetch-faces.sh` baixa rostos gerados por IA para `public/faces/` no build.
+- Veículos: `scripts/fetch-cars.py` baixa fotos reais de veículos de frente do Wikimedia Commons (só licenças livres) para `public/cars/` no build, usadas em Placas ao vivo e nos alertas de placa. Autor, licença e página de cada foto ficam em `cars/creditos.json` no site publicado. Sem as fotos (rodando local), as telas usam ilustrações.
+
 ## Atalhos
 
 - `⌘K` / `Ctrl K`: busca global (pessoas, placas, câmeras, locais, ocorrências, alertas, telas e ações), com filtros por tipo (`Tab`). Dados de exemplo em `src/search/data.ts`.
