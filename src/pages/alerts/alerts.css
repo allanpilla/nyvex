@@ -229,3 +229,10 @@
 .alp .idp-side { width: 360px; }
 .alp .idp-side .dv-info__row { grid-template-columns: 104px minmax(0, 1fr); }
 .al-seen .id-rmap__zoom { bottom: auto; }
+
+/* Painel: abas + ações no rodapé */
+.al-drawer .lc-tabs { border-bottom: 1px solid var(--nx-stroke); }
+.al-dfoot .al-dfoot__main { flex: 1; justify-content: center; }
+.al-dfoot .al-form__hint { flex: 1; min-width: 0; }
+.al-ftitle { margin: 0; font-size: 14px; font-weight: 500; color: var(--nx-text-main); }
+.al-drawer .al-seen__map { height: 300px; }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert as Note, Button, Checkbox, Combobox, Icon, IconButton, Menu, NavItem, Select } from '../../ds/components';
+import { Alert as Note, Button, Checkbox, Combobox, Icon, IconButton, Menu, NavItem, Select, Tabs } from '../../ds/components';
 import { copy } from '../devices/parts';
 import { FaceImg } from '../faces/FaceImg';
 import { ago, CAMS, camName, FP_REASONS, fullDate, hm, hms, KIND, ME, OUTCOMES, PRIO_LABEL, span, STATUS_LABEL, subtitle, title, USERS, when, type Alert, type Group } from './data';
@@ -45,6 +45,7 @@ export function AlertDrawer({ startForm = null, onClip, g, now, pos, onPrev, onN
   const [to, setTo] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [tab, setTab] = useState<'resumo' | 'visto' | 'historico'>('resumo');
   const pend = a.status === 'pendente';
   const all = n > 1 ? ` (${n})` : '';
 
@@ -156,11 +157,11 @@ export function AlertDrawer({ startForm = null, onClip, g, now, pos, onPrev, onN
           </label>
         </>
       )}
-      <div className="al-form__foot">
+      {page && <div className="al-form__foot">
         <span className="al-form__hint">{form === 'fwd' ? 'Continua pendente, agora com responsável.' : n > 1 ? `Vale para as ${n} ocorrências do grupo.` : 'Vai para Encerrados.'}</span>
         <Button onClick={() => setForm(null)}>Cancelar</Button>
         <Button variant="primary" onClick={submit}>{form === 'fwd' ? 'Encaminhar' : 'Encerrar'}</Button>
-      </div>
+      </div>}
     </section>
   );
 
@@ -273,19 +274,59 @@ export function AlertDrawer({ startForm = null, onClip, g, now, pos, onPrev, onN
         <IconButton icon="close" label="Fechar painel" shortcut="Esc" onClick={onClose} tipPlace="bottom" />
       </header>
 
-      <div className="dv-drawer__body">
-        {media}
-        {note}
-        {acts}
-        {formEl}
-        <section className="dv-sec">
-          <div className="dv-sec__head"><h3>Onde foi visto</h3><span className="al-muted">{seenSub(seen)}</span></div>
-          <SeenMap seen={seen} now={now} />
-        </section>
-        {info}
-        {grouped}
-        {trailEl}
+      <Tabs label="Seções" value={tab} onChange={(t) => { setTab(t); setForm(null); }} className="lc-tabs" options={[
+        { value: 'resumo', label: 'Resumo' },
+        { value: 'visto', label: 'Onde foi visto', count: seen.length },
+        { value: 'historico', label: 'Histórico', count: n > 1 ? n : undefined },
+      ]} />
+
+      <div className="dv-drawer__body" key={form ? `form-${form}` : tab}>
+        {form ? (
+          <>
+            <h3 className="al-ftitle">{form === 'fp' ? 'Encerrar como falso positivo' : form === 'close' ? 'Encerrar com desfecho' : 'Encaminhar alerta'}</h3>
+            {formEl}
+          </>
+        ) : tab === 'resumo' ? (
+          <>
+            {media}
+            {note}
+            {info}
+          </>
+        ) : tab === 'visto' ? (
+          <section className="dv-sec">
+            <div className="dv-sec__head"><h3>Câmeras onde foi visto</h3><span className="al-muted">{seenSub(seen)}</span></div>
+            <SeenMap seen={seen} now={now} full />
+          </section>
+        ) : (
+          <>
+            {grouped}
+            {trailEl}
+          </>
+        )}
       </div>
+
+      {/* Ações no rodapé, como nos outros painéis. Com um formulário aberto, o rodapé vira Cancelar + confirmar. */}
+      <footer className="dv-drawer__foot al-dfoot">
+        {form ? (
+          <>
+            <span className="al-form__hint">{form === 'fwd' ? 'Continua pendente, agora com responsável.' : n > 1 ? `Vale para as ${n} ocorrências do grupo.` : 'Vai para Encerrados.'}</span>
+            <Button onClick={() => setForm(null)}>Cancelar</Button>
+            <Button variant="primary" onClick={submit}>{form === 'fwd' ? 'Encaminhar' : 'Encerrar'}</Button>
+          </>
+        ) : a.status !== 'encerrado' ? (
+          <>
+            {pend && <Button variant="primary" icon="check" className="al-dfoot__main" onClick={() => onAct({ type: 'ack' })}>Reconhecer{all}</Button>}
+            <Button onClick={() => openForm('close')}>Encerrar</Button>
+            <Button onClick={() => openForm('fp')}>Falso positivo</Button>
+            <IconButton icon="more" label="Mais ações" onClick={(e) => setMore(more ? null : e.currentTarget)} tipPlace="top" />
+          </>
+        ) : (
+          <>
+            <Button variant="primary" icon="replay" className="al-dfoot__main" onClick={() => onAct({ type: 'reopen' })}>Reabrir{all}</Button>
+            <IconButton icon="more" label="Mais ações" onClick={(e) => setMore(more ? null : e.currentTarget)} tipPlace="top" />
+          </>
+        )}
+      </footer>
       {menu}
     </aside>
   );
@@ -299,7 +340,7 @@ const seenSub = (seen: Alert[]) => {
 };
 
 /** Mapa do campus com as câmeras onde a pessoa, a placa ou o evento foi visto, na ordem do tempo. */
-function SeenMap({ seen, now, big }: { seen: Alert[]; now: number; big?: boolean }) {
+function SeenMap({ seen, now, big, full }: { seen: Alert[]; now: number; big?: boolean; full?: boolean }) {
   const [active, setActive] = useState<number | null>(null);
   // Do mais antigo para o mais recente, só o que tem câmera no mapa; no painel, os últimos 8.
   const placed = useMemo(() => seen.map((a) => ({ a, cam: camOfAlert(a) })).filter((x) => x.cam).slice(big ? -20 : -8), [seen, big]);
@@ -310,7 +351,7 @@ function SeenMap({ seen, now, big }: { seen: Alert[]; now: number; big?: boolean
     <div className={`al-seen${big ? ' is-big' : ''}`}>
       <div className="al-seen__map"><RouteMap stops={stops} active={active} onPick={setActive} /></div>
       <ol className="idp-seq al-seen__list">
-        {(big ? list : list.slice(0, 3)).map(({ a, i }) => (
+        {(big || full ? list : list.slice(0, 3)).map(({ a, i }) => (
           <li key={a.id} className={active === i ? 'is-on' : undefined}>
             <button type="button" onClick={() => setActive(active === i ? null : i)}>
               <span className="idp-seq__n">{i + 1}</span>
@@ -320,7 +361,7 @@ function SeenMap({ seen, now, big }: { seen: Alert[]; now: number; big?: boolean
           </li>
         ))}
       </ol>
-      {!big && list.length > 3 && <span className="al-muted">E mais {list.length - 3} {list.length - 3 === 1 ? 'avistamento' : 'avistamentos'} no mapa.</span>}
+      {!big && !full && list.length > 3 && <span className="al-muted">E mais {list.length - 3} {list.length - 3 === 1 ? 'avistamento' : 'avistamentos'} no mapa.</span>}
       {off > 0 && <span className="al-muted">{off === seen.length ? 'Câmera sem posição no mapa: cadastre o local dela em Dispositivos.' : `${off} sem posição no mapa.`}</span>}
     </div>
   );
