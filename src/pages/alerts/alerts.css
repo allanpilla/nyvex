@@ -240,3 +240,9 @@
 .al-pshot.has-photo { overflow: hidden; border-radius: inherit; }
 .al-pshot.has-photo .pl-photo { transform: scale(1.04); transition: transform .2s var(--nx-ease); }
 .al-pcard:hover .al-pshot.has-photo .pl-photo { transform: scale(1.08); }
+
+/* Pessoas e Placas: abrir o filtro em nova aba, no canto do card */
+.al-cardwrap { position: relative; display: flex; min-width: 0; }
+.al-cardwrap > .dv-card { flex: 1; }
+.al-cardwrap > .al-cardtab { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; color: var(--nx-text-soft); }
+.al-cardwrap > .al-cardtab:hover { color: var(--nx-text-main); }
