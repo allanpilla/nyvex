@@ -17,6 +17,7 @@ import { AnalyticsPage } from './analytics/AnalyticsPage';
 import { DashboardPage } from './dashboard/DashboardPage';
 import { PeoplePage } from './identity/PeoplePage';
 import { VehiclesPage } from './identity/VehiclesPage';
+import { ProfilePage } from './profile/ProfilePage';
 
 /**
  * Telas já desenhadas, por id do menu. Ao criar uma tela nova:
@@ -42,4 +43,5 @@ export const PAGES: Partial<Record<string, ComponentType<{ screen: Screen }>>> =
   analiticos: AnalyticsPage,
   pessoas: PeoplePage,
   veic: VehiclesPage,
+  perfil: ProfilePage,
 };

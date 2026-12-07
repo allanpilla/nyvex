@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { Badge, NavItem } from '../ds/components';
 import { useUi } from '../lib/useUi';
+import { useProfile } from '../lib/profile';
 
 /* Renderizado no body com position: fixed para não ser cortado pelo overflow do menu lateral.
    Menu lateral fechado: abre à direita, alinhado pela base do avatar.
@@ -9,6 +11,8 @@ import { useUi } from '../lib/useUi';
 export function UserMenu({ onClose, anchor }: { onClose: () => void; anchor: RefObject<HTMLElement> }) {
   const ref = useRef<HTMLDivElement>(null);
   const { toast, collapsed } = useUi();
+  const me = useProfile();
+  const nav = useNavigate();
   const [pos, setPos] = useState<{ left: number; bottom: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -47,11 +51,11 @@ export function UserMenu({ onClose, anchor }: { onClose: () => void; anchor: Ref
       style={pos ? { left: pos.left, bottom: pos.bottom } : { visibility: 'hidden' }}
     >
       <div className="nx-pop__meta">
-        <b>Nome do usuário</b>
-        <span>usuario@cliente.com.br</span>
-        <Badge tone="success">Operacional · admin</Badge>
+        <b>{me.name}</b>
+        <span>{me.email}</span>
+        <Badge tone="success">{me.team} · {me.role}</Badge>
       </div>
-      <NavItem role="menuitem" icon="faces" label="Meu perfil" onClick={act('Meu perfil: tela ainda não desenhada')} />
+      <NavItem role="menuitem" icon="faces" label="Meu perfil" onClick={() => { onClose(); nav('/perfil'); }} />
       <NavItem role="menuitem" icon="settings" label="Preferências" onClick={act('Preferências: tela ainda não desenhada')} />
       <NavItem role="menuitem" icon="fold" label="Sair" onClick={act('Sair: ação simulada no protótipo')} />
     </div>,
