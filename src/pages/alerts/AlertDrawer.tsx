@@ -10,8 +10,9 @@ import { Box } from '../identity/parts';
 import { RouteMap } from '../identity/RouteMap';
 import { Plate } from '../traits/VehicleResults';
 import { Vehicle } from '../traits/Vehicle';
-import { carPhoto, useCarPhotos } from '../plates/carPhotos';
 import { CarPhoto, plateSeed } from '../plates/PlateShot';
+import { BrandMark, useVehicleLook, type Look } from '../plates/look';
+import { VCOLOR } from '../traits/vehicles';
 import type { VColor, VType } from '../traits/vehicles';
 import '../identity/identity.css';
 import '../traits/traits.css';
@@ -173,6 +174,7 @@ export function AlertDrawer({ startForm = null, onClip, g, now, pos, onPrev, onN
       <div className="dv-info__row"><dt>Tipo</dt><dd>{KIND[a.kind].label}</dd></div>
       <div className="dv-info__row"><dt>Prioridade</dt><dd><span className={`al-pdot is-${KIND[a.kind].prio}`}><i />{PRIO_LABEL[KIND[a.kind].prio]}</span></dd></div>
       <div className="dv-info__row"><dt>Detalhe</dt><dd>{subtitle(a)}</dd></div>
+      {a.kind === 'placa' && <VehicleRows a={a} />}
       <div className="dv-info__row"><dt>Câmera</dt><dd>{camName(c)}{!c.name && <span className="al-muted"> · sem nome cadastrado</span>}</dd></div>
       <div className="dv-info__row"><dt>Local</dt><dd>{c.local}</dd></div>
       <div className="dv-info__row"><dt>{n > 1 ? 'Última' : 'Criado em'}</dt><dd>{fullDate(g.last)}</dd></div>
@@ -376,16 +378,34 @@ const hash = (s: string) => [...s].reduce((h, ch) => (h * 31 + ch.charCodeAt(0))
 /** Veículo lido pela câmera LPR. O alerta não traz modelo nem cor; no protótipo saem da placa, sempre iguais. */
 export const vehOf = (plate: string) => { const h = hash(plate); return { type: VTYPES[h % VTYPES.length], color: VCOLORS[(h >>> 3) % VCOLORS.length] }; };
 
+/** Marca, modelo, tipo e cor do veículo do alerta, batendo com a foto. */
+export function useAlertLook(a: Alert): Look {
+  const v = vehOf(a.plate ?? '');
+  const c = VCOLOR[v.color];
+  return useVehicleLook({ plate: a.plate ?? '', shape: v.type === 'suv' ? 'suv' : 'carro', color: { name: c.label, hex: c.hex } }, plateSeed(a.plate ?? ''));
+}
+
 /** Leitura da placa: foto do veículo (ou ilustração, sem foto) com a placa Mercosul em destaque. */
 export function PlateShot({ a, lg }: { a: Alert; lg?: boolean }) {
   const v = vehOf(a.plate ?? '');
-  const photos = useCarPhotos();
-  const [bad, setBad] = useState(false);
-  const src = bad ? null : carPhoto(photos, v.type === 'suv' ? 'suv' : 'carro', plateSeed(a.plate ?? ''));
+  const look = useAlertLook(a);
+  const src = look.src;
   return (
     <span className={`al-pshot${lg ? ' is-lg' : ''}${src ? ' has-photo' : ''}`}>
-      {src ? <CarPhoto src={src} night={false} onError={() => setBad(true)} /> : <Vehicle type={v.type} colors={[v.color]} />}
+      {src ? <CarPhoto src={src} night={false} onError={look.onError} /> : <Vehicle type={v.type} colors={[v.color]} />}
       <span className="al-pshot__plate"><Plate plate={a.plate ?? ''} size={lg ? 'md' : 'sm'} /></span>
     </span>
+  );
+}
+
+/** Linhas do veículo no Resumo de um alerta de placa: marca/modelo, tipo e cor. */
+function VehicleRows({ a }: { a: Alert }) {
+  const look = useAlertLook(a);
+  return (
+    <>
+      <div className="dv-info__row"><dt>Veículo</dt><dd>{look.brand ? <span className="pl-vline is-brand"><BrandMark brand={look.brand} /><span><b>{look.brand}</b> {look.model}</span></span> : 'Modelo não reconhecido'}</dd></div>
+      <div className="dv-info__row"><dt>Tipo de veículo</dt><dd>{look.type}</dd></div>
+      {look.color && <div className="dv-info__row"><dt>Cor</dt><dd><span className="pl-vline__i"><i className="pl-dot" style={{ background: look.color.hex }} />{look.color.name}</span></dd></div>}
+    </>
   );
 }

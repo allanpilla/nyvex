@@ -1,5 +1,4 @@
 /* Placas ao vivo: herda a grade e o painel de Faces ao vivo (.fc-*), com recorte 4:3 e placa Mercosul. */
-.pl-grid { --fc-w: 200px; }
 .pl-card { aspect-ratio: 4 / 3; }
 .pl-shot { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; filter: saturate(.75) contrast(.95) blur(.2px); transition: transform .2s var(--nx-ease); }
 .pl-shot.is-night { filter: grayscale(1) contrast(1.1) brightness(.95) blur(.3px); }
@@ -35,3 +34,34 @@
 .pl-card .pl-photo { transform: scale(1.06); }
 .pl-card:hover .pl-photo { transform: scale(1.1); }
 .pl-hero .pl-photo { width: 100%; height: 100%; }
+
+/* Card de leitura (como no exemplo do Allan): foto, placa + situação, marca/modelo, tipo/cor, câmera e hora. */
+.pl-grid { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(232px, 1fr)); }
+.pl-vcard { position: relative; display: flex; flex-direction: column; gap: 7px; padding: 8px 8px 10px; border-radius: var(--nx-radius-lg); border: 1px solid var(--nx-stroke); background: var(--nx-bg-surface); text-align: left; min-width: 0; transition: border-color .12s, background .12s; }
+.pl-vcard:hover { background: color-mix(in srgb, var(--nx-bg-hover) 55%, var(--nx-bg-surface)); }
+.pl-vcard:focus-visible, .pl-vcard.is-on { outline: 0; border-color: var(--nx-primary); box-shadow: 0 0 0 1px var(--nx-primary); }
+.pl-vcard.is-observacao { border-color: color-mix(in srgb, #f2ae40 55%, transparent); }
+.pl-vcard.is-watchlist { border-color: #f2556f; box-shadow: 0 0 0 1px rgba(242, 85, 111, .35); }
+.pl-vcard.is-fresh { animation: fc-in .5s var(--nx-ease); }
+.pl-vcard__img { position: relative; aspect-ratio: 16 / 10; border-radius: var(--nx-radius-md); overflow: hidden; background: #11141a; isolation: isolate; margin-bottom: 2px; }
+.pl-vcard:hover .pl-photo { transform: scale(1.1); }
+.pl-vcard .pl-photo { transform: scale(1.04); }
+.pl-vcard__row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.pl-status { min-width: 0; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; white-space: nowrap; }
+.pl-status > span { overflow: hidden; text-overflow: ellipsis; }
+.pl-status .nx-icon { flex: none; }
+.pl-status.is-comum { color: var(--nx-text-soft); font-weight: 400; }
+.pl-status.is-observacao { color: #f2ae40; }
+.pl-status.is-watchlist { color: #f2556f; }
+.pl-vline { display: flex; align-items: center; gap: 12px; min-width: 0; font-size: 12px; line-height: 16px; color: var(--nx-text-sub); }
+.pl-vline.is-brand { gap: 7px; font-size: 13px; color: var(--nx-text-main); }
+.pl-vline.is-brand > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-vline.is-brand b { font-weight: 600; }
+.pl-vline__i { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.pl-vline__i.is-cut > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-vline__i .nx-icon { flex: none; color: var(--nx-text-soft); }
+.pl-muted { color: var(--nx-text-soft); }
+.pl-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--nx-bg-badge); flex: none; }
+.pl-brand { flex: none; display: inline-grid; place-items: center; border-radius: 50%; border: 1px solid var(--nx-bg-badge); color: var(--nx-text-main); background: var(--nx-bg-canvas); }
+.pl-brand b { font-size: 10px; font-weight: 700; }
+.pl-vcard .pl-shot:not(.pl-photo) { position: absolute; inset: 0; }

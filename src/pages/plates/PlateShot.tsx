@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Read, Shape } from './data';
-import { carPhoto, useCarPhotos } from './carPhotos';
+import { photoSrc, pickPhoto, useCarPhotos } from './carPhotos';
 
 /** Placa no padrão Mercosul: faixa azul com “BRASIL”, caracteres pretos. */
 export function Plate({ plate, size = 'md' }: { plate: string; size?: 'sm' | 'md' | 'lg' }) {
@@ -22,7 +22,8 @@ export const plateSeed = (p: string) => [...p].reduce((h, ch) => (h * 31 + ch.ch
 export function PlateShot({ r, night }: { r: Pick<Read, 'plate' | 'shape' | 'frame' | 'colorHex'> & { model?: string }; night: boolean }) {
   const c = useCarPhotos();
   const [bad, setBad] = useState(false);
-  const src = bad ? null : carPhoto(c, r.shape, plateSeed(r.plate), r.model);
+  const ph = bad ? null : pickPhoto(c, r.shape, plateSeed(r.plate), r.model);
+  const src = ph ? photoSrc(ph) : null;
   if (src) return <CarPhoto src={src} night={night} frame={r.frame} onError={() => setBad(true)} />;
   return <PlateArt r={r} night={night} />;
 }

@@ -11,7 +11,8 @@ import {
   ago, ALERTS, CAMS, camName, FP_REASONS, groupAlerts, subjectKey, KIND, makeAlert, ME, PRIO_LABEL, PRIO_RANK, rand, REASON, span, STATUS_LABEL, subtitle, target, targetSub, title, USERS, when,
   type Alert, type Cat, type Group, type Kind, type Prio, type Status,
 } from './data';
-import { AlertDrawer, PlateShot, type Act, type Form } from './AlertDrawer';
+import { AlertDrawer, PlateShot, useAlertLook, type Act, type Form } from './AlertDrawer';
+import { BrandLine, TypeLine } from '../plates/look';
 import { ClipModal } from './Clip';
 import { OccurrencesPage } from '../occurrences/OccurrencesPage';
 import { build as buildOcc } from '../occurrences/data';
@@ -643,6 +644,7 @@ function PlateCard({ g, now, tab, fwdView, sel, open, fresh, onSel, onOpen, onAc
       </span>
       <span className="al-pcard__body">
         <b title={a.list}>{a.list}</b>
+        <PlateVehicle a={a} />
         <span className="al-pcard__meta"><span>{camName(c)}</span><time title={ago(g.last, now)}>{when(g.last, now)}</time></span>
         {resp && <span className="al-pcard__resp">{resp}</span>}
       </span>
@@ -658,6 +660,11 @@ function PlateCard({ g, now, tab, fwdView, sel, open, fresh, onSel, onOpen, onAc
       </span>
     </div>
   );
+}
+
+function PlateVehicle({ a }: { a: Alert }) {
+  const look = useAlertLook(a);
+  return <><BrandLine look={look} /><TypeLine look={look} /></>;
 }
 
 function N({ n, sp }: { n: number; sp: string }) {
