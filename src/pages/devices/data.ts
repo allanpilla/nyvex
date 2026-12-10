@@ -4,7 +4,7 @@ import type { IconName } from '../../ds/icons/icons';
 
 export type Kind = 'camera' | 'acesso' | 'infra';
 /** Situação cadastral: decide se o dispositivo é monitorado. */
-export type Situacao = 'ativo' | 'manutencao' | 'inativo';
+export type Situacao = 'ativo' | 'inativo';
 /** Conexão medida pelo heartbeat. `na` = não monitorado (inativo). */
 export type Conn = 'online' | 'instavel' | 'offline' | 'na';
 export type Stream = 'live' | 'sem' | 'na';
@@ -43,11 +43,11 @@ export type Device = {
 
 export type CamType = 'Bullet' | 'PTZ' | 'Panorâmica' | 'Térmica' | 'LPR' | 'FA';
 export const CAM_TYPES: CamType[] = ['Bullet', 'PTZ', 'Panorâmica', 'Térmica', 'LPR', 'FA'];
-/** Situação mostrada ao operador: só Online, Offline ou Em manutenção. */
-export type Status = 'online' | 'offline' | 'manutencao';
-export const STATUS_LABEL: Record<Status, string> = { online: 'Online', offline: 'Offline', manutencao: 'Em manutenção' };
+/** Situação mostrada ao operador: só Online ou Offline. */
+export type Status = 'online' | 'offline';
+export const STATUS_LABEL: Record<Status, string> = { online: 'Online', offline: 'Offline' };
 export const statusOf = (d: Pick<Device, 'situacao' | 'conn'>): Status =>
-  d.situacao === 'manutencao' ? 'manutencao' : d.situacao === 'inativo' || d.conn === 'offline' || d.conn === 'na' ? 'offline' : 'online';
+  d.situacao === 'inativo' || d.conn === 'offline' || d.conn === 'na' ? 'offline' : 'online';
 /** Categoria: Câmera, Controle de acesso ou NVR (demais equipamentos de rede ficam em Infraestrutura). */
 export const categoryOf = (d: Pick<Device, 'kind' | 'type'>) => (d.kind === 'camera' ? 'Câmera' : d.kind === 'acesso' ? 'Controle de acesso' : d.type === 'Gravador (NVR)' ? 'NVR' : 'Infraestrutura');
 export const typeOf = (d: Pick<Device, 'kind' | 'type' | 'camType'>) => (d.kind === 'camera' ? d.camType ?? d.type : d.type);
@@ -55,7 +55,7 @@ export const typeOf = (d: Pick<Device, 'kind' | 'type' | 'camType'>) => (d.kind 
 export const uptimeTone = (v: number) => (v >= 90 ? 'is-ok' : v >= 80 ? 'is-warn' : 'is-bad');
 export const KIND_LABEL: Record<Kind, string> = { camera: 'Câmeras', acesso: 'Controle de acesso', infra: 'Infraestrutura' };
 export const KIND_ICON: Record<Kind, IconName> = { camera: 'camera', acesso: 'door', infra: 'server' };
-export const SIT_LABEL: Record<Situacao, string> = { ativo: 'Ativo', manutencao: 'Em manutenção', inativo: 'Inativo' };
+export const SIT_LABEL: Record<Situacao, string> = { ativo: 'Ativo', inativo: 'Inativo' };
 export const CONN_LABEL: Record<Conn, string> = { online: 'Online', instavel: 'Instável', offline: 'Offline', na: 'Não monitorado' };
 export const STREAM_LABEL: Record<Stream, string> = { live: 'Ao vivo', sem: 'Sem vídeo', na: 'Sem stream' };
 export const LICENSES = 350;
@@ -84,7 +84,6 @@ const cams: Device[] = CAMS.map((c, i) => {
   const r = rng(hash(c.id));
   const m = CAM_MODELS[i % 7 === 3 ? 3 : Math.floor(r() * 3)];
   const conn: Conn = c.status === 'online' ? 'online' : c.status === 'atencao' ? 'instavel' : 'offline';
-  const maint = c.id === 'bloco-05-laboratorios';
   return {
     id: c.id,
     name: c.name,
@@ -93,13 +92,13 @@ const cams: Device[] = CAMS.map((c, i) => {
     vendor: m[0], model: m[1], certified: m[2], firmware: m[3],
     local: c.local, area: c.area, outdoor: c.outdoor,
     ip: `172.26.1.${11 + i}`, port: 554, mac: mac(r), user: 'admin',
-    situacao: maint ? 'manutencao' : 'ativo',
+    situacao: 'ativo',
     conn,
     stream: conn === 'offline' ? 'sem' : 'live',
     hb: conn === 'online' ? 1 + Math.floor(r() * 20) : conn === 'instavel' ? 240 + Math.floor(r() * 200) : HB_FROM_NOTE[c.note ?? ''] ?? 900,
     latency: conn === 'online' ? 12 + Math.floor(r() * 50) : conn === 'instavel' ? 320 + Math.floor(r() * 180) : null,
     uptime: conn === 'online' ? 99 + Math.round(r() * 95) / 100 : conn === 'instavel' ? 86 + Math.round(r() * 1000) / 100 : 68 + Math.round(r() * 2000) / 100,
-    note: maint ? 'Troca de lente agendada · alertas silenciados' : c.note,
+    note: c.note,
     camId: c.id,
     camType: /patio|quadra|setor-a|guarita/.test(c.id) ? 'PTZ' : /cancela|garagem/.test(c.id) ? 'LPR' : /portaria|recepcao/.test(c.id) ? 'FA'
       : (['Bullet', 'Bullet', 'Panorâmica', 'Bullet', 'Térmica', 'Panorâmica'] as CamType[])[Math.floor(r() * 6)],
@@ -121,7 +120,7 @@ const EXTRA: Extra[] = [
   ['NVR secundário · Bloco 08', 'infra', 'Gravador (NVR)', 'Intelbras', 'NVD 3332', 'Bloco 08', 'Administrativo', 'ativo', 'online'],
   ['Switch PoE · Estacionamento', 'infra', 'Switch PoE', 'Intelbras', 'SG 2404 PoE', 'Estacionamento', 'Área externa', 'ativo', 'instavel', 'Perda de pacotes de 4% na porta 7'],
   ['Gateway de vídeo · Portarias', 'infra', 'Gateway de vídeo', 'Nyvex', 'Edge G2', 'Portarias', 'Acessos', 'ativo', 'online'],
-  ['Servidor de análise · Faces e placas', 'infra', 'Servidor de análise', 'Nyvex', 'Analytics A1', 'Bloco 09', 'Tecnologia', 'manutencao', 'online', 'Atualização de modelo de IA em andamento'],
+  ['Servidor de análise · Faces e placas', 'infra', 'Servidor de análise', 'Nyvex', 'Analytics A1', 'Bloco 09', 'Tecnologia', 'ativo', 'online'],
 ];
 
 const extras: Device[] = EXTRA.map(([name, kind, type, vendor, model, local, area, sit, conn, note], i) => {
@@ -150,7 +149,6 @@ export function eventsFor(d: Device): DevEvent[] {
   if (d.situacao === 'inativo') return [{ at: now - 86400e3 * 40, text: 'Dispositivo desativado', tone: 'info' }, { at: now - 86400e3 * 300, text: 'Dispositivo cadastrado', tone: 'info' }];
   if (d.conn === 'offline') ev.push({ at: now - (d.hb ?? 600) * 1000, text: 'Heartbeat perdido · dispositivo offline', tone: 'bad' });
   if (d.conn === 'instavel') ev.push({ at: now - (d.hb ?? 300) * 1000, text: d.note ?? 'Latência acima de 300 ms', tone: 'warn' });
-  if (d.situacao === 'manutencao') ev.push({ at: now - 3600e3 * 5, text: 'Colocado em manutenção · alertas silenciados', tone: 'info' });
   let t = now - 3600e3 * (6 + r() * 10);
   const pool: [string, DevEvent['tone']][] = d.kind === 'camera'
     ? [['Stream reiniciado pelo operador', 'info'], ['Reconectou após queda de 2 min', 'ok'], ['Queda de conexão', 'warn'], ['Firmware verificado', 'ok'], ['Snapshot de saúde ok', 'ok']]

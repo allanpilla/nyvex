@@ -74,7 +74,7 @@ export function AuditPage(_props: { screen: Screen }) {
   const inPeriod = EVENTS.filter((e) => e.at.getTime() >= since);
   const matches = (e: AuditEvent, fl: Filters) => (Object.keys(fl) as FKey[]).every((k) => fl[k].length === 0 || fl[k].includes(keyOf[k](e)));
   const nq = norm(q.trim());
-  const textMatch = (e: AuditEvent) => !nq || norm(`${actorName(e)} ${ACTIONS[e.action].label} ${ACTIONS[e.action].code} ${TARGETS[e.target].label} ${e.targetName} ${e.targetId} ${e.ip}`).includes(nq);
+  const textMatch = (e: AuditEvent) => !nq || norm(`${actorName(e)} ${ACTIONS[e.action].label} ${ACTIONS[e.action].code} ${TARGETS[e.target].label} ${e.targetName} ${e.targetId} ${e.logId} ${e.ip}`).includes(nq);
   const base = inPeriod.filter((e) => matches(e, f) && textMatch(e));
   const hits = base.filter((e) => quick === 'all' || quickOf(e) === quick);
   const rows = [...hits].sort((a, b) => {
@@ -109,7 +109,7 @@ export function AuditPage(_props: { screen: Screen }) {
     { k: 'create', label: 'Criações', icon: 'plus', tone: 'ok', hint: 'Cadastros novos' },
     { k: 'update', label: 'Edições', icon: 'edit', tone: 'warn', hint: 'Alterações em cadastros, alertas e configurações' },
     { k: 'delete', label: 'Exclusões', icon: 'trash', tone: 'bad', hint: 'Itens removidos' },
-    { k: 'export', label: 'Exportações', icon: 'download', tone: 'neutral', hint: 'Clipes e relatórios baixados' },
+    { k: 'export', label: 'Exportações', icon: 'export', tone: 'neutral', hint: 'Clipes e relatórios baixados' },
   ];
   const count = (k: Quick) => base.filter((e) => k === 'all' || quickOf(e) === k).length;
 
@@ -117,7 +117,7 @@ export function AuditPage(_props: { screen: Screen }) {
     <div className="dv wl au">
       <div className="dv-main">
         <PageHeader title="Logs" icon="audit"
-          actions={<Button icon="upload" aria-haspopup="true" aria-expanded={!!exportMenu} onClick={(e) => setExportMenu(exportMenu ? null : e.currentTarget)}>Exportar</Button>} />
+          actions={<Button icon="export" aria-haspopup="true" aria-expanded={!!exportMenu} onClick={(e) => setExportMenu(exportMenu ? null : e.currentTarget)}>Exportar</Button>} />
 
         <div className="dv-body">
           <section className="dv-sum" aria-label="Resumo">
@@ -203,7 +203,7 @@ export function AuditPage(_props: { screen: Screen }) {
                       </span>
                     </span>
                     <span className="dv-c dv-c--act" role="cell" onClick={(ev) => ev.stopPropagation()}>
-                      <IconButton icon="copy" label="Copiar ID do recurso" onClick={() => copy(e.targetId, toast, 'ID copiado')} tipPlace="top" />
+                      <IconButton icon="copy" label="Copiar ID do log" onClick={() => copy(e.logId, toast, 'ID do log copiado')} tipPlace="top" />
                       <IconButton icon="more" label="Mais ações" onClick={(ev) => setRowMenu(rowMenu?.id === e.id ? null : { el: ev.currentTarget, id: e.id })} tipPlace="top" />
                     </span>
                   </div>
@@ -235,7 +235,7 @@ export function AuditPage(_props: { screen: Screen }) {
       {open && createPortal(
         <div className="nx-sheet-back is-soft" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpenId(null); }}>
           <div className="nx-sheet dv-dsheet" style={{ width: 'min(440px, 100%)' }}>
-            <EventPanel key={open.id} e={open} onClose={() => setOpenId(null)} onCopy={() => copy(open.targetId, toast, 'ID copiado')}
+            <EventPanel key={open.id} e={open} onClose={() => setOpenId(null)} onCopy={() => copy(open.logId, toast, 'ID do log copiado')}
               onActor={() => byActor(open)} onTarget={() => byTarget(open)} />
           </div>
         </div>,
@@ -245,8 +245,8 @@ export function AuditPage(_props: { screen: Screen }) {
       {exportMenu && (
         <Menu anchor={exportMenu} onClose={() => setExportMenu(null)}>
           <div className="nx-menu__title">Exportar {hits.length} eventos {PERIOD_LABEL[period]}</div>
-          <NavItem role="menuitem" icon="download" label="CSV (planilha)" onClick={() => doExport('CSV')} />
-          <NavItem role="menuitem" icon="download" label="PDF (relatório)" onClick={() => doExport('PDF')} />
+          <NavItem role="menuitem" icon="export" label="CSV (planilha)" onClick={() => doExport('CSV')} />
+          <NavItem role="menuitem" icon="export" label="PDF (relatório)" onClick={() => doExport('PDF')} />
         </Menu>
       )}
 
@@ -280,7 +280,7 @@ export function AuditPage(_props: { screen: Screen }) {
             <NavItem role="menuitem" icon="people" label={`Eventos de ${actorName(e)}`} onClick={close(() => byActor(e))} />
             <NavItem role="menuitem" icon="clock" label="Histórico do recurso" onClick={close(() => byTarget(e))} />
             <div className="nx-menu__sep" />
-            <NavItem role="menuitem" icon="copy" label="Copiar ID do recurso" onClick={close(() => copy(e.targetId, toast, 'ID copiado'))} />
+            <NavItem role="menuitem" icon="copy" label="Copiar ID do log" onClick={close(() => copy(e.logId, toast, 'ID do log copiado'))} />
           </Menu>
         );
       })()}
@@ -312,10 +312,9 @@ function EventPanel({ e, onClose, onCopy, onActor, onTarget }: { e: AuditEvent; 
               : <span className="au-who"><span className="au-av is-sys"><Icon name="server" size={14} /></span><span className="dv-name"><b>Sistema</b><span>Ação automática</span></span></span>}
           </dd></div>
           {role && <div className="dv-info__row"><dt>Papel</dt><dd>{role}</dd></div>}
-          <div className="dv-info__row"><dt>Ação</dt><dd className="au-inline"><Badge tone={a.tone}>{a.label}</Badge><code className="au-code">{a.code}</code></dd></div>
-          <div className="dv-info__row"><dt>Recurso</dt><dd className="au-inline"><Icon name={t.icon} size={14} />{t.label}<code className="au-code">{t.code}</code></dd></div>
+          <div className="dv-info__row"><dt>Ação</dt><dd className="au-inline"><Badge tone={a.tone}>{a.label}</Badge><Icon name={t.icon} size={14} />{t.label}<code className="au-code">{a.code}</code></dd></div>
           <div className="dv-info__row"><dt>Nome</dt><dd className="au-wrap">{e.targetName}</dd></div>
-          <div className="dv-info__row"><dt>ID do recurso</dt><dd><code className="au-id is-full">{e.targetId}</code></dd></div>
+          <div className="dv-info__row"><dt>ID do log</dt><dd><code className="au-id is-full">{e.logId}</code></dd></div>
           <div className="dv-info__row"><dt>Origem</dt><dd>{e.origin}{e.ip !== '—' && <span className="au-ip"> · IP {e.ip}</span>}</dd></div>
         </dl>
 
@@ -339,7 +338,7 @@ function EventPanel({ e, onClose, onCopy, onActor, onTarget }: { e: AuditEvent; 
         {e.note && <p className="au-note"><Icon name="infoFill" size={14} />{e.note}</p>}
       </div>
       <footer className="dv-drawer__foot">
-        <IconButton icon="copy" label="Copiar ID do recurso" onClick={onCopy} tipPlace="top" />
+        <IconButton icon="copy" label="Copiar ID do log" onClick={onCopy} tipPlace="top" />
         <span className="dv-tools__sp" />
         <Button icon="people" onClick={onActor}>Eventos do usuário</Button>
         <Button variant="primary" icon="clock" onClick={onTarget}>Histórico do recurso</Button>

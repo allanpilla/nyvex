@@ -9,8 +9,8 @@ import { storage } from '../../lib/storage';
 /** Centro do campus (R. Konrad Adenauer, 442 · Tarumã, Curitiba). */
 export const CENTER: [number, number] = [-49.2142, -25.4252];
 
-export type CamState = 'on' | 'instavel' | 'off' | 'manut';
-export const STATE_LABEL: Record<CamState, string> = { on: 'No ar', instavel: 'Instável', off: 'Fora do ar', manut: 'Em manutenção' };
+export type CamState = 'on' | 'instavel' | 'off';
+export const STATE_LABEL: Record<CamState, string> = { on: 'No ar', instavel: 'Instável', off: 'Fora do ar' };
 
 export type MapCam = Cam & { dev: Device; state: CamState; lng: number; lat: number; alerts24: number; alerts1h: number };
 
@@ -30,7 +30,7 @@ export const loadPos = (): Record<string, [number, number]> => {
 };
 export const savePos = (p: Record<string, [number, number]>) => storage.set(POS_KEY, JSON.stringify(p));
 
-const stateOf = (d: Device): CamState => (d.situacao === 'manutencao' ? 'manut' : d.conn === 'online' ? 'on' : d.conn === 'instavel' ? 'instavel' : 'off');
+const stateOf = (d: Device): CamState => (d.conn === 'online' ? 'on' : d.conn === 'instavel' ? 'instavel' : 'off');
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 /** Câmera do mapa a partir do nome usado nos alertas e ocorrências ("Bloco 08 Saguão"). */

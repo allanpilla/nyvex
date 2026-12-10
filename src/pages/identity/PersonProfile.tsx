@@ -5,7 +5,7 @@ import type { IconName } from '../../ds/icons/icons';
 import { useUi } from '../../lib/useUi';
 import { photoUrl } from '../faces/faceArt';
 import {
-  ageText, buildVehicles, camById, camLabel, camShort, credExpired, credExpiring, D, docText, fmtDay, fmtDT, fmtTime, H, inWin, listsOf, NOW, P_STATUS, P_STATUS_ORDER,
+  ageText, buildVehicles, camById, camLabel, camShort, credExpired, credExpiring, D, docText, raText, fmtDay, fmtDT, fmtTime, H, inWin, listsOf, NOW, P_STATUS, P_STATUS_ORDER,
   pendingAlerts, shortId, typeName, vDesc, type AlertSt, type Person, type PStatus, type Win,
 } from './data';
 import { Box, Empty, PersonPic, Plate, PStatusDot, RiskTag } from './parts';
@@ -97,6 +97,7 @@ export function PersonProfile({ p, people, tab: tabParam, onTab, onBack, onOpenP
             <dl className="dv-info idp-info">
               <div className="dv-info__row"><dt>Nome</dt><dd>{p.name}</dd></div>
               {p.social && <div className="dv-info__row"><dt>Nome social</dt><dd>{p.social}</dd></div>}
+              <div className="dv-info__row"><dt>RA/Usuário</dt><dd className="id-mono">{raText(p)}</dd></div>
               <div className="dv-info__row"><dt>Documento</dt><dd className="id-mono">{docText(p)}</dd></div>
               {p.birth && <div className="dv-info__row"><dt>Nascimento</dt><dd>{new Date(`${p.birth}T12:00:00`).toLocaleDateString('pt-BR')}</dd></div>}
               <div className="dv-info__row"><dt>Tipo</dt><dd>{p.types.length ? p.types.map(typeName).join(', ') : <span className="lc-none">Nenhum atribuído</span>}</dd></div>

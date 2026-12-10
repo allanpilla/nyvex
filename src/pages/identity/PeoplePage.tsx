@@ -8,7 +8,7 @@ import { useUi } from '../../lib/useUi';
 import { copy, norm } from '../devices/parts';
 import { FilterToggle, SortButton } from '../devices/tableModel';
 import {
-  ageText, buildPeople, camLabel, credExpired, credExpiring, docText, isMonitored, listsOf, NOW, P_STATUS, P_STATUS_ORDER, P_TYPES, pendingAlerts, RISK_LABEL, shortId, typeName,
+  ageText, buildPeople, camLabel, credExpired, credExpiring, isMonitored, listsOf, NOW, P_STATUS, P_STATUS_ORDER, P_TYPES, pendingAlerts, raOf, raText, RISK_LABEL, shortId, typeName,
   type Person, type PStatus, type Risk,
 } from './data';
 import { CardBtn, Chip, PersonPic, PStatusDot, RiskTag, Th, ThPlain } from './parts';
@@ -26,7 +26,7 @@ const EMPTY: Filters = { status: [], risk: [], doc: [] };
 const F_GROUPS: { key: FKey; label: string; opts: [string, string][] }[] = [
   { key: 'status', label: 'Status', opts: P_STATUS_ORDER.map((s) => [s, P_STATUS[s]]) },
   { key: 'risk', label: 'Risco', opts: (['alto', 'medio', 'baixo'] as Risk[]).map((r) => [r, RISK_LABEL[r]]) },
-  { key: 'doc', label: 'Documento', opts: [['com', 'Com documento'], ['sem', 'Sem documento'], ['foto', 'Com foto'], ['semfoto', 'Sem foto']] },
+  { key: 'doc', label: 'Cadastro', opts: [['com', 'Com RA/usuário'], ['sem', 'Sem RA/usuário'], ['foto', 'Com foto'], ['semfoto', 'Sem foto']] },
 ];
 const fLabel = (k: FKey, v: string) => F_GROUPS.find((g) => g.key === k)!.opts.find((o) => o[0] === v)?.[1] ?? v;
 
@@ -66,11 +66,11 @@ export function PeoplePage({ screen }: { screen: Screen }) {
   const matches = (p: Person, fl: Filters) => {
     const ok = (k: FKey, test: (v: string) => boolean) => fl[k].length === 0 || fl[k].some(test);
     return ok('status', (v) => p.status === v) && ok('risk', (v) => p.risk === v)
-      && ok('doc', (v) => (v === 'com' ? !!p.doc : v === 'sem' ? !p.doc : v === 'foto' ? p.photo != null : p.photo == null));
+      && ok('doc', (v) => (v === 'com' ? !!raOf(p) : v === 'sem' ? !raOf(p) : v === 'foto' ? p.photo != null : p.photo == null));
   };
   const quickMatch = (k: Quick, p: Person) => k === 'all' || (k === 'monitoradas' ? isMonitored(p) : k === 'procuradas' ? !!p.wanted : k === 'bloqueadas' ? p.status === 'bloqueada' : k === 'vencidas' ? credExpired(p) : credExpiring(p));
   const nq = norm(q.trim());
-  const textMatch = (p: Person) => !nq || norm(`${p.name} ${p.social ?? ''} ${docText(p)} ${p.externalId ?? ''} ${p.attrs.map((a) => a[1]).join(' ')}`).includes(nq);
+  const textMatch = (p: Person) => !nq || norm(`${p.name} ${p.social ?? ''} ${raText(p)} ${p.externalId ?? ''} ${p.attrs.map((a) => a[1]).join(' ')}`).includes(nq);
   const base = useMemo(() => people.filter((p) => matches(p, f) && textMatch(p)), [people, f, nq]); // eslint-disable-line react-hooks/exhaustive-deps
   const afterQuick = useMemo(() => base.filter((p) => quickMatch(quick, p)), [base, quick]); // eslint-disable-line react-hooks/exhaustive-deps
   const hits = useMemo(() => afterQuick.filter((p) => type === 'all' || (type === 'none' ? p.types.length === 0 : p.types.includes(type))), [afterQuick, type]);
@@ -94,8 +94,8 @@ export function PeoplePage({ screen }: { screen: Screen }) {
     toast(ids.length === 1 ? `Status alterado para ${P_STATUS[to]}` : `${ids.length} pessoas · status ${P_STATUS[to]}`);
   };
   const exportCsv = (list: Person[]) => {
-    const head = ['Nome', 'Status', 'Documento', 'Tipos', 'Risco', 'Monitorada', 'Último avistamento', 'Avistamentos (30 dias)'];
-    const lines = list.map((p) => [p.name, P_STATUS[p.status], docText(p), p.types.map(typeName).join(', '), RISK_LABEL[p.risk], isMonitored(p) ? 'Sim' : 'Não',
+    const head = ['Nome', 'Status', 'RA/Usuário', 'Tipos', 'Risco', 'Monitorada', 'Último avistamento', 'Avistamentos (30 dias)'];
+    const lines = list.map((p) => [p.name, P_STATUS[p.status], raOf(p)?.value ?? '', p.types.map(typeName).join(', '), RISK_LABEL[p.risk], isMonitored(p) ? 'Sim' : 'Não',
       p.sightings[0] ? new Date(p.sightings[0].at).toLocaleString('pt-BR') : '', events30(p)].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(';'));
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + [head.join(';'), ...lines].join('\n')], { type: 'text/csv;charset=utf-8' }));
@@ -216,7 +216,7 @@ export function PeoplePage({ screen }: { screen: Screen }) {
               <span className="dv-tools__sp" />
               <label className="nx-input dv-search">
                 <Icon name="search" size={16} />
-                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, documento ou matrícula" aria-label="Buscar pessoas"
+                <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nome, RA ou usuário" aria-label="Buscar pessoas"
                   onKeyDown={(e) => { if (e.key === 'Escape') { setQ(''); (e.target as HTMLInputElement).blur(); } }} />
                 {q ? <button type="button" className="dv-search__x" aria-label="Limpar busca" onClick={() => setQ('')}><Icon name="close" size={14} /></button> : null}
               </label>
@@ -263,7 +263,7 @@ export function PeoplePage({ screen }: { screen: Screen }) {
                     onChange={() => setSel((s) => { const n = new Set(s); rows.forEach((p) => (allOn ? n.delete(p.id) : n.add(p.id))); return n; })} />
                 </span>
                 <Th k="name" sort={sort} onSort={sortBy} cls="dv-c--name">Pessoa</Th>
-                <ThPlain cls="id-c--doc">Documento</ThPlain>
+                <ThPlain cls="id-c--doc">RA/Usuário</ThPlain>
                 <ThPlain cls="id-c--types">Tipos</ThPlain>
                 <ThPlain cls="id-c--flag">Sinalização</ThPlain>
                 <Th k="events" sort={sort} onSort={sortBy} cls="id-c--ev">Eventos · 30 dias</Th>
@@ -294,7 +294,7 @@ export function PeoplePage({ screen }: { screen: Screen }) {
         <footer className="dv-foot">
           <span>{hits.length} de {people.length} pessoas</span>
           <span className="dv-tools__sp" />
-          <span className="wl-foot">Documentos aparecem mascarados. A consulta completa fica na trilha de auditoria.</span>
+          <span className="wl-foot">O CPF fica no cadastro e aparece mascarado no painel lateral. A consulta completa fica na trilha de auditoria.</span>
         </footer>
 
         {sel.size > 0 && (
@@ -303,7 +303,7 @@ export function PeoplePage({ screen }: { screen: Screen }) {
             <span className="dv-bulk__sep" />
             <Button icon="check" onClick={() => setStatus({ ids: selPeople.filter((p) => p.status !== 'ativa').map((p) => p.id), to: 'ativa' })} disabled={!selPeople.some((p) => p.status !== 'ativa')}>Ativar</Button>
             <Button icon="lock" onClick={() => setStatus({ ids: selPeople.filter((p) => p.status !== 'bloqueada').map((p) => p.id), to: 'bloqueada' })} disabled={!selPeople.some((p) => p.status !== 'bloqueada')}>Bloquear</Button>
-            <Button icon="download" onClick={() => exportCsv(selPeople)}>Exportar</Button>
+            <Button icon="export" onClick={() => exportCsv(selPeople)}>Exportar</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
           </div>
@@ -382,7 +382,7 @@ function Row({ p, sel, open, onSel, onOpen, onProfile, onEdit, onMore }: RowProp
         <PersonPic p={p} size={36} />
         <span className="dv-name"><b>{p.name}</b><span className="id-sub"><PStatusDot s={p.status} /><span className="id-mono">ID {shortId(p.id)}</span></span></span>
       </span>
-      <span className="dv-c id-c--doc" role="cell"><span className={`id-mono${p.doc ? '' : ' is-none'}`}>{docText(p)}</span></span>
+      <span className="dv-c id-c--doc" role="cell">{(() => { const r = raOf(p); return r ? <span className="id-ra"><span className="id-ra__l">{r.label}</span><span className="id-mono">{r.value}</span></span> : <span className="id-mono is-none">Sem RA/usuário</span>; })()}</span>
       <span className="dv-c id-c--types" role="cell">
         {p.types.length ? <span className="id-tags">{p.types.slice(0, 2).map((t) => <span key={t} className="id-tag">{typeName(t)}</span>)}{p.types.length > 2 && <span className="id-tag">+{p.types.length - 2}</span>}</span> : <span className="lc-none">—</span>}
       </span>

@@ -115,9 +115,6 @@ export function DeviceDrawer({ d, onClose, onMural, onRestart, onEdit, onSituaca
           <NavItem role="menuitem" icon="copy" label="Copiar IP" onClick={() => { setMore(null); copy(d.ip, toast, 'IP copiado'); }} />
           <NavItem role="menuitem" icon="alert" label="Ver alertas deste dispositivo" onClick={() => { setMore(null); toast('Abre a Fila de alertas filtrada · simulado no protótipo'); }} />
           <div className="nx-menu__sep" />
-          {d.situacao === 'manutencao'
-            ? <NavItem role="menuitem" icon="check" label="Encerrar manutenção" onClick={() => { setMore(null); onSituacao('ativo'); }} />
-            : d.situacao === 'ativo' && <NavItem role="menuitem" icon="wrench" label="Colocar em manutenção" onClick={() => { setMore(null); onSituacao('manutencao'); }} />}
           {inactive
             ? <NavItem role="menuitem" icon="play" label="Reativar" onClick={() => { setMore(null); onSituacao('ativo'); }} />
             : <NavItem role="menuitem" icon="eyeOff" label="Desativar" onClick={() => { setMore(null); onSituacao('inativo'); }} />}

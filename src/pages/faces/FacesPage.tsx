@@ -5,12 +5,13 @@ import type { Screen } from '../../navigation';
 import { useUi } from '../../lib/useUi';
 import { FaceDrawer } from './FaceDrawer';
 import { FaceImg } from './FaceImg';
-import { FEED_MAX, initialFaces, KIND_LABEL, makeFace, rand, SRC, srcName, hms, type Face } from './data';
+import { FEED_MAX, initialFaces, KIND_LABEL, makeFace, rand, regOf, SRC, srcName, hms, type Face } from './data';
 import '../mural/mural.css';
 import '../devices/devices.css';
+import '../plates/plates.css';
 import './faces.css';
 
-/** Faces ao vivo, versão enxuta: só a grade de recortes chegando em tempo real. Detalhes ficam no painel ao clicar. */
+/** Faces ao vivo, no modelo de Placas ao vivo: foto e, abaixo, os dados do cadastro. Detalhes ficam no painel ao clicar. */
 export function FacesPage({ screen }: { screen: Screen }) {
   const { toast } = useUi();
   const [faces, setFaces] = useState<Face[]>(() => initialFaces(Date.now()));
@@ -67,7 +68,7 @@ export function FacesPage({ screen }: { screen: Screen }) {
 
         <div className="fc-body">
           <div className="fc-wall" ref={wallRef}>
-            <div className="fc-grid">
+            <div className="pl-grid fc-vgrid">
               {faces.map((f) => <FaceCard key={f.id} f={f} fresh={fresh.has(f.id)} on={openId === f.id} onOpen={() => setOpenId(openId === f.id ? null : f.id)} />)}
             </div>
           </div>
@@ -86,23 +87,32 @@ export function FacesPage({ screen }: { screen: Screen }) {
   );
 }
 
-/* ───────────── card: recorte + selo de alerta ───────────── */
+/* ───────────── card no modelo de Placas ao vivo: foto e, abaixo, os dados do cadastro (ou sem cadastro) ───────────── */
 
 function FaceCard({ f, fresh, on, onOpen }: { f: Face; fresh: boolean; on: boolean; onOpen: () => void }) {
   const s = SRC[f.src];
-  const tip = useTooltip(f.kind === 'observacao' ? 'Pessoa não cadastrada · em observação' : f.kind === 'watchlist' ? `Match: ${f.match!.person} · ${f.match!.list}` : '', undefined, f.kind !== 'comum', 'top');
+  const reg = regOf(f);
   return (
-    <button type="button" className={`fc-card is-${f.kind}${fresh ? ' is-fresh' : ''}${on ? ' is-on' : ''}`} onClick={onOpen}
-      aria-label={`${KIND_LABEL[f.kind]}, ${srcName(s)}, ${hms(f.at)}`}>
-      <FaceImg seed={f.seed} night={s.night} />
-      {f.kind !== 'comum' && (
-        <span className="fc-card__top">
-          <span className={`fc-tag is-${f.kind}`} {...tip}>
-            <Icon name={f.kind === 'watchlist' ? 'eye' : 'warn'} size={12} />
-            <span className="fc-tag__l">{f.kind === 'watchlist' ? f.match!.person : 'Observação'}</span>
-          </span>
-        </span>
+    <button type="button" className={`pl-vcard fc-vcard is-${f.kind}${fresh ? ' is-fresh' : ''}${on ? ' is-on' : ''}`} onClick={onOpen}
+      aria-label={`${reg ? reg.name : 'Pessoa sem cadastro'}, ${KIND_LABEL[f.kind]}, ${srcName(s)}, ${hms(f.at)}`}>
+      <span className="pl-vcard__img fc-vcard__img"><FaceImg seed={f.seed} night={s.night} /></span>
+      <span className="pl-vcard__row">
+        <span className={`fc-vname${reg ? '' : ' is-none'}`}>{reg ? reg.name : 'Sem cadastro'}</span>
+        <Status f={f} />
+      </span>
+      {reg ? (
+        <span className="pl-vline"><span className="pl-vline__i is-cut"><Icon name="idcard" size={14} /><span>{reg.type}{reg.id ? ` · ${reg.id.label} ${reg.id.value}` : ` · ${reg.detail}`}</span></span></span>
+      ) : (
+        <span className="pl-vline pl-muted"><span className="pl-vline__i is-cut"><Icon name="idcard" size={14} /><span>Rosto não encontrado no cadastro</span></span></span>
       )}
+      <span className="pl-vline pl-muted"><span className="pl-vline__i is-cut"><Icon name="camera" size={14} /><span>{srcName(s)} · {hms(f.at)}</span></span></span>
     </button>
   );
+}
+
+function Status({ f }: { f: Face }) {
+  const tip = useTooltip(f.kind === 'watchlist' ? f.match!.list : '', undefined, f.kind === 'watchlist', 'top');
+  if (f.kind === 'comum') return <span className="pl-status is-comum"><Icon name="check" size={14} />Cadastrado</span>;
+  if (f.kind === 'observacao') return <span className="pl-status is-observacao"><Icon name="warn" size={14} />Em observação</span>;
+  return <span className="pl-status is-watchlist" {...tip}><Icon name="eye" size={14} /><span>Watchlist {f.match!.score}%</span></span>;
 }

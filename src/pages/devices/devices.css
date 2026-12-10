@@ -20,7 +20,6 @@
 .dv-card.is-ok .nx-icon { color: var(--nx-success); }
 .dv-card.is-warn .nx-icon { color: #f2ae40; }
 .dv-card.is-bad .nx-icon { color: #f2556f; }
-.dv-card.is-maint .nx-icon { color: var(--nx-tonal-fg); }
 .dv-card.is-alarm b { color: #f2556f; }
 .dv-card.is-alarm .nx-icon { animation: dv-blink 1.6s ease-in-out infinite; }
 @keyframes dv-blink { 50% { opacity: .35; } }
@@ -456,7 +455,6 @@ b.is-ok { color: var(--nx-success); }
 
 .dv-tmodel { display: inline-flex; align-items: center; gap: 8px; padding-left: 12px; margin-left: 4px; border-left: 1px solid var(--nx-stroke); font-size: 12px; white-space: nowrap; }
 @container dvmain (max-width: 760px) { .dv-tmodel > span:first-child { display: none; } .dv-sortbtn__l { display: none; } }
-.dv-conn.is-maint i { background: #f2ae40; }
 .dv-tele.is-3 > :last-child { grid-column: 1 / -1; }
 .dv-c--lat b.is-ok { color: var(--nx-success); }
 

@@ -243,7 +243,6 @@ export function DashboardPage({ screen }: { screen: Screen }) {
                   <span><i className="is-on" />No ar</span>
                   <span><i className="is-instavel" />Instável</span>
                   <span><i className="is-off" />Fora do ar</span>
-                  <span><i className="is-manut" />Manutenção</span>
                   <span><em>3</em>Alertas na última hora</span>
                 </div>
               </CampusMap>

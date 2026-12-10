@@ -13,6 +13,34 @@ export type Face = {
   match?: { person: string; list: string; score: number };
 };
 
+/** Dados do cadastro de quem foi reconhecido (detecções comuns e matches de watchlist). */
+export type Reg = { name: string; type: string; id: { label: 'RA' | 'Usuário'; value: string } | null; detail: string };
+const FIRST = ['Ana', 'Bruno', 'Camila', 'Diego', 'Eduarda', 'Felipe', 'Gabriela', 'Henrique', 'Isabela', 'João', 'Larissa', 'Lucas', 'Mariana', 'Mateus', 'Natália', 'Otávio', 'Paula', 'Rafael', 'Sofia', 'Thiago', 'Vitória', 'Gustavo', 'Beatriz', 'Pedro'];
+const LAST = ['Almeida', 'Barbosa', 'Cardoso', 'Costa', 'Ferreira', 'Gomes', 'Lima', 'Martins', 'Moreira', 'Nascimento', 'Oliveira', 'Pereira', 'Ribeiro', 'Rocha', 'Santos', 'Souza', 'Teixeira', 'Vieira'];
+const COURSES = ['Direito', 'Psicologia', 'Engenharia Civil', 'Medicina Veterinária', 'Sistemas de Informação', 'Educação Física', 'Administração', 'Arquitetura'];
+const SECTORS = ['Secretaria acadêmica', 'Biblioteca', 'Tecnologia da Informação', 'Segurança patrimonial', 'Tesouraria', 'Manutenção'];
+const DEPTS = ['Direito', 'Engenharias', 'Saúde', 'Computação', 'Humanas'];
+const COMPANIES = ['Limpa Mais Serviços', 'Redes Sul Telecom', 'Sabor & Cia Refeições'];
+const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const WL_REG: Record<string, Reg> = {
+  Andrei: { name: 'Andrei', type: 'Prestador de serviço', id: null, detail: 'Nyvex · QA' },
+  'Elisa Santos': { name: 'Elisa Santos', type: 'Funcionário', id: { label: 'Usuário', value: 'elisa.santos' }, detail: 'Segurança patrimonial' },
+};
+/** Cadastro da pessoa da captura; null quando o rosto não está no cadastro. */
+export function regOf(f: Face): Reg | null {
+  if (f.kind === 'observacao') return null;
+  if (f.kind === 'watchlist') return WL_REG[f.match!.person] ?? { name: f.match!.person, type: 'Sem tipo', id: null, detail: f.match!.list };
+  const r = rng(f.seed * 7919 + 13);
+  const first = FIRST[Math.floor(r() * FIRST.length)], last = LAST[Math.floor(r() * LAST.length)];
+  const name = `${first} ${last}`;
+  const k = r();
+  if (k < 0.58) return { name, type: 'Aluno', id: { label: 'RA', value: String(2021000 + Math.floor(r() * 5999)) }, detail: COURSES[Math.floor(r() * COURSES.length)] };
+  if (k < 0.78) return { name, type: 'Funcionário', id: { label: 'Usuário', value: `${plain(first)}.${plain(last)}` }, detail: SECTORS[Math.floor(r() * SECTORS.length)] };
+  if (k < 0.9) return { name, type: 'Professor', id: { label: 'Usuário', value: `${plain(first)}.${plain(last)}` }, detail: DEPTS[Math.floor(r() * DEPTS.length)] };
+  if (k < 0.96) return { name, type: 'Prestador de serviço', id: null, detail: COMPANIES[Math.floor(r() * COMPANIES.length)] };
+  return { name, type: 'Visitante', id: null, detail: 'Visita agendada' };
+}
+
 export const SOURCES: Source[] = [
   { id: '01a18cf0-0ed9-74e1-942c-682a2e13157c', name: 'Bloco 07 Entr Sala Leituras TE', local: 'Bloco 07', status: 'online', night: true, outdoor: false },
   { id: '01a18cf0-1b20-7c11-9f02-55e0b1d7a3a4', name: 'Bloco 07 Sala Leituras 2', local: 'Bloco 07', status: 'online', night: false, outdoor: false },

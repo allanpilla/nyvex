@@ -57,7 +57,7 @@ export function VehicleResults({ s, all, busy, onBack, onEdit, onLike, toast }: 
         </div>
         <span className="dv-tools__sp" />
         <Button icon="edit" onClick={onEdit}>Editar busca</Button>
-        <IconButton icon="download" label="Exportar relatório" tipPlace="bottom" onClick={() => toast(`Relatório de ${s.code} gerado com a finalidade registrada`)} />
+        <IconButton icon="export" label="Exportar relatório" tipPlace="bottom" onClick={() => toast(`Relatório de ${s.code} gerado com a finalidade registrada`)} />
       </div>
 
       {busy ? (

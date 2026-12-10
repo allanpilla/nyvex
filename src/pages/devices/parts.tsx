@@ -36,13 +36,13 @@ export function ConnPill({ d }: { d: Device }) {
   if (d.situacao === 'inativo') return <span className="dv-conn is-na"><i />Não monitorado</span>;
   return <span className={`dv-conn is-${d.conn}`}><i />{CONN_LABEL[d.conn]}</span>;
 }
-/** Situação única do dispositivo: Online, Offline ou Em manutenção. */
+/** Situação única do dispositivo: Online ou Offline. */
 export function StatusPill({ d }: { d: Device }) {
   const st = statusOf(d);
-  return <span className={`dv-conn is-${st === 'manutencao' ? 'maint' : st}`}><i />{STATUS_LABEL[st]}</span>;
+  return <span className={`dv-conn is-${st}`}><i />{STATUS_LABEL[st]}</span>;
 }
 export function SitBadge({ s }: { s: Situacao }) {
-  return <Badge tone={s === 'ativo' ? 'success' : s === 'manutencao' ? 'warning' : 'neutral'}>{SIT_LABEL[s]}</Badge>;
+  return <Badge tone={s === 'ativo' ? 'success' : 'neutral'}>{SIT_LABEL[s]}</Badge>;
 }
 
 

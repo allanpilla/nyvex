@@ -244,7 +244,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
           actions={
             <>
               <SoundBtn on={sound} onClick={() => { setSound((v) => !v); toast(sound ? 'Alerta sonoro desativado' : 'Alerta sonoro ativado'); }} />
-              <Button icon="upload" onClick={() => exportCsv(groups)}>Exportar</Button>
+              <Button icon="export" onClick={() => exportCsv(groups)}>Exportar</Button>
             </>
           }
         />
@@ -414,7 +414,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
             {(tab === 'pendente' || tab === 'encaminhado') && <Button icon="check" onClick={() => act([...sel], { type: 'ack' })}>Reconhecer</Button>}
             {tab !== 'encerrado' && <Button icon="thumbDown" onClick={() => setBulkFp(true)}>Falso positivo</Button>}
             {(tab === 'encerrado' || tab === 'encaminhado') && <Button icon="replay" onClick={() => act([...sel], { type: 'reopen' })}>Reabrir</Button>}
-            <Button icon="upload" onClick={() => exportCsv(groups.filter((g) => sel.has(g.key)))}>Exportar</Button>
+            <Button icon="export" onClick={() => exportCsv(groups.filter((g) => sel.has(g.key)))}>Exportar</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
           </div>
@@ -473,7 +473,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
             {tab === 'encerrado' && <NavItem role="menuitem" icon="replay" label="Reabrir" onClick={close(() => act([g.key], { type: 'reopen' }))} />}
             <div className="nx-menu__sep" />
             <NavItem role="menuitem" icon="filter" label="Só esta câmera" onClick={close(() => { setF({ ...EMPTY, cam: [g.head.cam] }); setShowF(true); })} />
-            <NavItem role="menuitem" icon="upload" label="Exportar" onClick={close(() => exportCsv([g]))} />
+            <NavItem role="menuitem" icon="export" label="Exportar" onClick={close(() => exportCsv([g]))} />
           </Menu>
         );
       })()}

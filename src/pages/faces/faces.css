@@ -86,3 +86,12 @@
 .fc-img { object-fit: cover; filter: saturate(.7) contrast(.92) brightness(.92) blur(.25px); }
 .fc-img.is-night { filter: grayscale(1) contrast(1.05) brightness(.9) blur(.35px); }
 .fc-hero .fc-img, .fc-mini .fc-img { width: 100%; height: 100%; display: block; }
+
+/* Card no modelo de Placas ao vivo: foto e dados do cadastro abaixo. */
+.fc-vgrid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.fc-vcard__img { aspect-ratio: 1 / 1; }
+.fc-vcard__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: transform .2s var(--nx-ease); }
+.fc-vcard:hover .fc-vcard__img img { transform: scale(1.04); }
+.fc-vname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--nx-text-main); }
+.fc-vname.is-none { color: var(--nx-text-soft); font-weight: 500; }
+.fc-vcard .pl-status { flex: none; }
