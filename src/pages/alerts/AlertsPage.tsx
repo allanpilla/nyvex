@@ -11,7 +11,7 @@ import {
   ago, ALERTS, CAMS, camName, FP_REASONS, groupAlerts, subjectKey, KIND, makeAlert, ME, PRIO_LABEL, PRIO_RANK, rand, REASON, span, STATUS_LABEL, subtitle, target, targetSub, title, USERS, when,
   type Alert, type Cat, type Group, type Kind, type Prio, type Status,
 } from './data';
-import { AlertDrawer, PlateShot, useAlertLook, type Act, type Form } from './AlertDrawer';
+import { AlertDrawer, applyAct, PlateShot, useAlertLook, type Act, type Form } from './AlertDrawer';
 import { BrandLine, TypeLine } from '../plates/look';
 import { ClipModal } from './Clip';
 import { OccurrencesPage } from '../occurrences/OccurrencesPage';
@@ -139,16 +139,7 @@ export function AlertsPage({ screen }: { screen: Screen }) {
   const act = (keys: string[], a: Act, pool: Group[] = groups) => {
     const ids = new Set(pool.filter((g) => keys.includes(g.key)).flatMap((g) => g.items.map((x) => x.id)));
     const t = Date.now();
-    setAlerts((l) => l.map((x) => {
-      if (!ids.has(x.id)) return x;
-      // Em seleções mistas (aba Encaminhados), cada ação só vale para quem está na situação certa.
-      if ((a.type === 'ack' && x.status !== 'pendente') || ((a.type === 'fp' || a.type === 'close' || a.type === 'fwd') && x.status === 'encerrado') || (a.type === 'reopen' && x.status !== 'encerrado')) return x;
-      if (a.type === 'ack') return { ...x, status: 'reconhecido', ackBy: ME, ackAt: t };
-      if (a.type === 'fp') return { ...x, status: 'encerrado', closedBy: ME, closedAt: t, outcome: 'Falso positivo', fpReason: a.reason, reeval: a.reeval, justification: a.note };
-      if (a.type === 'close') return { ...x, status: 'encerrado', closedBy: ME, closedAt: t, outcome: a.outcome, justification: a.note };
-      if (a.type === 'reopen') return { ...x, status: 'pendente', ackBy: undefined, ackAt: undefined, closedBy: undefined, closedAt: undefined, outcome: undefined, justification: undefined, fpReason: undefined, reeval: undefined };
-      return { ...x, fwdBy: ME, fwdTo: a.to, fwdNote: a.note, fwdAt: t };
-    }));
+    setAlerts((l) => l.map((x) => (ids.has(x.id) ? applyAct(x, a, t) : x)));
     const n = ids.size, s = n === 1 ? '' : 's';
     const msg = a.type === 'ack' ? `${n} alerta${s} reconhecido${s}` : a.type === 'fp' ? `${n} alerta${s} encerrado${s} como falso positivo` : a.type === 'close' ? `${n} alerta${s} encerrado${s}` : a.type === 'reopen' ? `${n} alerta${s} reaberto${s}` : `Encaminhado a ${a.to}`;
     toast(msg);

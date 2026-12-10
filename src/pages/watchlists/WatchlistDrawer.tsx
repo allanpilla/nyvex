@@ -1,14 +1,39 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Alert, Badge, Button, Checkbox, Combobox, ConfirmDialog, DateTimePicker, Icon, IconButton, Menu, NavItem, Tabs } from '../../ds/components';
 import { useUi } from '../../lib/useUi';
 import { copy } from '../devices/parts';
+import { AlertDrawer, applyAct, type Act } from '../alerts/AlertDrawer';
+import { ClipModal } from '../alerts/Clip';
+import { CAMS, ME, type Alert as AlertT } from '../alerts/data';
 import {
   ageText, expiryText, fmtDT, isExpired, MATCH_LABEL, REGISTERED, STATE_LABEL,
   type MatchStatus, type Watchlist, type WlMatch,
 } from './data';
 
 type Tab = 'pessoas' | 'veiculos' | 'atividade' | 'sobre';
+
+const SEEDS = [101, 108, 109, 113, 117, 121, 125, 137, 146, 148, 154];
+const hashOf = (t: string) => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+
+/** O alerta por trás de um match, para abrir a ficha completa (com as ações) sem sair da lista. */
+function alertOfMatch(m: WlMatch, list: string): AlertT {
+  const cam = `wl:${m.cam}`;
+  if (!CAMS[cam]) CAMS[cam] = { id: `01a1wl00-${hashOf(m.cam).toString(16).padStart(8, '0').slice(0, 4)}-7000-8000-${hashOf(m.local).toString(16).padStart(12, '0').slice(0, 12)}`, name: m.cam, local: m.local };
+  const at = new Date(m.at).getTime();
+  const base: AlertT = m.kind === 'veiculo'
+    ? { id: `wl-${m.id}`, kind: 'placa', cam, at, status: 'pendente', plate: m.who, list, score: m.score }
+    : { id: `wl-${m.id}`, kind: 'face', cam, at, status: 'pendente', person: m.who, list, score: m.score, seed: SEEDS[hashOf(m.who) % SEEDS.length] };
+  if (m.status === 'confirmado') return { ...base, status: 'reconhecido', ackBy: ME, ackAt: at };
+  if (m.status === 'descartado') return { ...base, status: 'encerrado', closedBy: ME, closedAt: at, outcome: 'Falso positivo' };
+  return base;
+}
+/** Como a decisão tomada na ficha do alerta volta para o match da lista (procede, descartado ou de volta a sem decisão). */
+const NOT_REAL = ['Sem ocorrência no local', 'Teste ou manutenção'];
+const matchOfAct = (a: Act): MatchStatus | null =>
+  a.type === 'ack' ? 'confirmado' : a.type === 'fp' ? 'descartado' : a.type === 'reopen' ? 'pendente'
+    : a.type === 'close' ? (NOT_REAL.includes(a.outcome) ? 'descartado' : 'confirmado') : null;
 type Props = { w: Watchlist; onClose: () => void; onEdit: () => void; onToggle: () => void; onExport: () => void; onFinish: () => void; onChange: (fn: (w: Watchlist) => Watchlist) => void };
 
 /**
@@ -23,12 +48,14 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onFini
   const [adding, setAdding] = useState(false);
   const [remove, setRemove] = useState<{ kind: 'p' | 'v'; id: string; label: string } | null>(null);
   const [spin, setSpin] = useState(false);
+  const [alert, setAlert] = useState<{ m: WlMatch; a: AlertT } | null>(null);
+  const [clip, setClip] = useState<AlertT | null>(null);
   const on = w.state === 'ativa';
   const done = w.state === 'finalizada';
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || document.querySelector('.nx-modal-back, .nx-smodal, .nx-menu, .nx-sheet-back:not(.is-soft)')) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.nx-modal-back, .nx-smodal, .nx-menu, .nx-sheet-back:not(.is-soft)')) return;
       if (/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) return;
       onClose();
     };
@@ -42,9 +69,17 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onFini
     toast(`${remove.label} retirad${remove.kind === 'p' ? 'a' : 'o'} da lista`);
     setRemove(null);
   };
-  const review = (m: WlMatch, status: MatchStatus) => {
-    onChange((x) => ({ ...x, matches: x.matches.map((y) => (y.id === m.id ? { ...y, status } : y)) }));
-    toast(status === 'confirmado' ? 'Match marcado como procede' : 'Match descartado');
+  const openAlert = (m: WlMatch) => setAlert({ m, a: alertOfMatch(m, w.name) });
+  const actOnAlert = (act: Act) => {
+    if (!alert) return;
+    const a = applyAct(alert.a, act, Date.now());
+    const status = a === alert.a ? null : matchOfAct(act);
+    if (status) onChange((x) => ({ ...x, matches: x.matches.map((y) => (y.id === alert.m.id ? { ...y, status } : y)) }));
+    const msg = act.type === 'ack' ? 'Alerta reconhecido · match marcado como procede' : act.type === 'fp' ? 'Alerta encerrado como falso positivo · match descartado'
+      : act.type === 'close' ? `Alerta encerrado · match ${status === 'descartado' ? 'descartado' : 'marcado como procede'}` : act.type === 'reopen' ? 'Alerta reaberto · match volta a sem decisão' : `Encaminhado a ${act.type === 'fwd' ? act.to : ''}`;
+    toast(msg);
+    if (act.type === 'fp' || act.type === 'close') setAlert(null);
+    else setAlert({ m: alert.m, a });
   };
 
   return (
@@ -178,15 +213,7 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onFini
                     </span>
                     <span className="wl-mside">
                       {m.status !== 'pendente' && <span className={`wl-mst is-${m.status}`}><i />{MATCH_LABEL[m.status]}</span>}
-                      <button type="button" className="dv-link wl-alertlink" onClick={() => nav(`/alertas?alerta=${encodeURIComponent(m.id)}`)}>
-                        <Icon name="external" size={12} />Ver alerta
-                      </button>
-                      {m.status === 'pendente' && (
-                        <span className="wl-macts">
-                          <Button onClick={() => review(m, 'descartado')}>Descartar</Button>
-                          <Button variant="primary" onClick={() => review(m, 'confirmado')}>Procede</Button>
-                        </span>
-                      )}
+                      <Button className="wl-alertbtn" variant={m.status === 'pendente' ? 'primary' : undefined} icon="external" onClick={() => openAlert(m)}>Ver alerta</Button>
                     </span>
                   </li>
                 ))}
@@ -220,6 +247,16 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onFini
           {!done && <NavItem role="menuitem" icon="check" label="Finalizar lista" onClick={() => { setMore(null); onFinish(); }} />}
         </Menu>
       )}
+
+      {alert && createPortal(
+        <div className="nx-sheet-back" onMouseDown={(e) => { if (e.target === e.currentTarget) setAlert(null); }}>
+          <div className="nx-sheet dv-dsheet" style={{ width: 'min(520px, 100%)' }}>
+            <AlertDrawer key={alert.a.id} g={{ key: alert.a.id, items: [alert.a], head: alert.a, first: alert.a.at, last: alert.a.at }} seen={[alert.a]}
+              now={Date.now()} onClip={() => setClip(alert.a)} onClose={() => setAlert(null)} onAct={actOnAlert} toast={toast}
+              onNewTab={() => toast('Este alerta é um exemplo da lista e não abre em outra aba')} />
+          </div>
+        </div>, document.body)}
+      {clip && <ClipModal a={clip} onClose={() => setClip(null)} toast={toast} />}
 
       {remove && (
         <ConfirmDialog title={`Retirar ${remove.label} da lista?`}

@@ -62,12 +62,15 @@
 .wl-mst.is-pendente { color: #f2ae40; }
 .wl-mst.is-pendente i { background: #f2ae40; }
 .wl-mst.is-confirmado i { background: var(--nx-success); }
+/* Ações de match na ficha da pessoa (PersonProfile). */
 .wl-macts { display: flex; gap: 6px; }
 .wl-macts .nx-btn { height: 28px; padding: 0 10px; font-size: 12px; }
+/* Ver alerta: a ação do match. Descartar/Procede ficam só na ficha do alerta, aberta por aqui. */
+.wl-mside { align-self: center; }
+.wl-alertbtn { height: 34px; padding: 0 14px; font-size: 13px; white-space: nowrap; }
 .wl-drawer .dv-sec > .nx-btn { align-self: flex-start; }
 /* Item aguardando revisão: borda amarela acompanhando o fundo */
 .wl-matches li.is-pendente { border-bottom-color: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, #f2ae40 45%, transparent); }
 .wl-matches li:has(+ li.is-pendente) { border-bottom-color: transparent; }
 .wl-matches li.is-pendente:first-child { border-top-left-radius: calc(var(--nx-radius-md) - 1px); border-top-right-radius: calc(var(--nx-radius-md) - 1px); }
 .wl-matches li.is-pendente:last-child { border-bottom-left-radius: calc(var(--nx-radius-md) - 1px); border-bottom-right-radius: calc(var(--nx-radius-md) - 1px); }
-.wl-alertlink { display: inline-flex; align-items: center; gap: 4px; }
