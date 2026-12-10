@@ -25,6 +25,17 @@ export type Act =
   | { type: 'close'; outcome: string; note: string }
   | { type: 'fwd'; to: string; note: string };
 
+/** Aplica uma ação da ficha a um alerta (a mesma regra na Fila e no pop-up aberto pela watchlist). */
+export function applyAct(x: Alert, a: Act, t: number): Alert {
+  // Em seleções mistas (aba Encaminhados), cada ação só vale para quem está na situação certa.
+  if ((a.type === 'ack' && x.status !== 'pendente') || ((a.type === 'fp' || a.type === 'close' || a.type === 'fwd') && x.status === 'encerrado') || (a.type === 'reopen' && x.status !== 'encerrado')) return x;
+  if (a.type === 'ack') return { ...x, status: 'reconhecido', ackBy: ME, ackAt: t };
+  if (a.type === 'fp') return { ...x, status: 'encerrado', closedBy: ME, closedAt: t, outcome: 'Falso positivo', fpReason: a.reason, reeval: a.reeval, justification: a.note };
+  if (a.type === 'close') return { ...x, status: 'encerrado', closedBy: ME, closedAt: t, outcome: a.outcome, justification: a.note };
+  if (a.type === 'reopen') return { ...x, status: 'pendente', ackBy: undefined, ackAt: undefined, closedBy: undefined, closedAt: undefined, outcome: undefined, justification: undefined, fpReason: undefined, reeval: undefined };
+  return { ...x, fwdBy: ME, fwdTo: a.to, fwdNote: a.note, fwdAt: t };
+}
+
 type Props = {
   startForm?: Form; onClip: () => void; g: Group; now: number; pos?: [number, number]; onPrev?: () => void; onNext?: () => void; onClose: () => void; onAct: (a: Act) => void; toast: (m: string) => void;
   /** Avistamentos do mesmo alvo (pessoa, placa) ou do próprio grupo, do mais antigo para o mais recente. */
@@ -57,7 +68,7 @@ export function AlertDrawer({ startForm = null, onClip, g, now, pos, onPrev, onN
     const k = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest('input, textarea, select') || document.querySelector('.nx-menu, .nx-smodal')) return;
       if (document.querySelector('.al-cmodal')) return;
-      if (e.key === 'Escape') { if (form) setForm(null); else onClose(); }
+      if (e.key === 'Escape') { e.preventDefault(); if (form) setForm(null); else onClose(); }
       if (!form && pend && (e.key === 'a' || e.key === 'A')) onAct({ type: 'ack' });
     };
     document.addEventListener('keydown', k);
