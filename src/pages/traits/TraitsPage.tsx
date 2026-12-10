@@ -196,7 +196,7 @@ export function TraitsPage({ screen }: { screen: Screen }) {
               <div className="dv-bulk" role="toolbar" aria-label="Ações para as selecionadas">
                 <span className="dv-bulk__n"><b>{sel.size}</b> {sel.size === 1 ? 'selecionada' : 'selecionadas'}</span>
                 <span className="dv-bulk__sep" />
-                <Button icon="download" onClick={() => { toast(`Resultados de ${nBuscas(sel.size)} enviados para Exportações`); setSel(new Set()); }}>Exportar resultados</Button>
+                <Button icon="export" onClick={() => { toast(`Resultados de ${nBuscas(sel.size)} enviados para Exportações`); setSel(new Set()); }}>Exportar resultados</Button>
                 <span className="dv-bulk__sep" />
                 <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
               </div>
@@ -234,7 +234,7 @@ export function TraitsPage({ screen }: { screen: Screen }) {
             <NavItem role="menuitem" icon="panel" label="Ver resultados" onClick={close(() => setOpenSearch(s.id))} />
             <NavItem role="menuitem" icon="edit" label="Refazer com ajustes" onClick={close(() => redo(s))} />
             <div className="nx-menu__sep" />
-            <NavItem role="menuitem" icon="download" label="Exportar resultados" onClick={close(() => toast(`Resultados de ${s.code} enviados para Exportações`))} />
+            <NavItem role="menuitem" icon="export" label="Exportar resultados" onClick={close(() => toast(`Resultados de ${s.code} enviados para Exportações`))} />
             <NavItem role="menuitem" icon="copy" label="Copiar código" onClick={close(() => copy(s.code, toast, 'Código copiado'))} />
           </Menu>
         );
@@ -300,7 +300,7 @@ function Results({ s, all, busy, onBack, onEdit, onLike, toast }: { s: Search; a
         </div>
         <span className="dv-tools__sp" />
         <Button icon="edit" onClick={onEdit}>Editar busca</Button>
-        <IconButton icon="download" label="Exportar relatório" tipPlace="bottom" onClick={() => toast(`Relatório de ${s.code} gerado com a finalidade registrada`)} />
+        <IconButton icon="export" label="Exportar relatório" tipPlace="bottom" onClick={() => toast(`Relatório de ${s.code} gerado com a finalidade registrada`)} />
       </div>
 
       {busy ? (

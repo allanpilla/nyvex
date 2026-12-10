@@ -132,7 +132,7 @@ export function PerimeterCard({ p, onImport, onDraw, onRemove }: { p?: Loc['peri
           </dl>
           {p.reference
             ? <p className="lc-perimcard__note">Limite oficial importado do OpenStreetMap. É dado de referência da árvore territorial e não pode ser editado nem removido aqui.</p>
-            : <div className="lc-perimcard__acts"><IconButton icon="upload" label="Exportar KML" onClick={onImport} tipPlace="top" />{onRemove && <IconButton icon="trash" label="Remover perímetro" onClick={onRemove} tipPlace="top" />}</div>}
+            : <div className="lc-perimcard__acts"><IconButton icon="export" label="Exportar KML" onClick={onImport} tipPlace="top" />{onRemove && <IconButton icon="trash" label="Remover perímetro" onClick={onRemove} tipPlace="top" />}</div>}
         </>
       ) : (
         <>

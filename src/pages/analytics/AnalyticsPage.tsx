@@ -106,7 +106,7 @@ export function AnalyticsPage({ screen }: { screen: Screen }) {
     { k: 'all', label: 'Câmeras', icon: 'camera', tone: 'neutral', n: ACAMS.length, hint: 'Todas as câmeras cadastradas em Dispositivos' },
     { k: 'ia', label: 'Com analíticos', icon: 'sparkle', tone: 'ok', n: nIa, hint: 'A IA analisa ao menos um item nestas câmeras' },
     { k: 'wall', label: 'Só no mural', icon: 'tv', tone: 'neutral', n: ACAMS.length - nIa, hint: 'Sem nenhuma marca: a câmera fica só no mural de vídeo, sem IA' },
-    { k: 'parada', label: 'IA parada', icon: 'nosignal', tone: 'bad', n: nParada, hint: 'Têm analíticos, mas estão sem sinal ou em manutenção. A IA retoma quando a imagem voltar' },
+    { k: 'parada', label: 'IA parada', icon: 'nosignal', tone: 'bad', n: nParada, hint: 'Têm analíticos, mas estão sem sinal. A IA retoma quando a imagem voltar' },
   ];
 
   const colTip = (k: string, t: Tri) => `${t === 'on' ? 'Desligar' : 'Ligar'} ${BY_K[k].short.toLowerCase()} ${rows.length === ACAMS.length ? 'em todas as câmeras' : `nas ${plural(rows.length, 'câmera exibida', 'câmeras exibidas')}`}`;
@@ -240,8 +240,8 @@ export function AnalyticsPage({ screen }: { screen: Screen }) {
                               <span className="dv-name">
                                 <b>{c.name.replace(`${c.local} · `, '')}</b>
                                 <span className="ac-sub">
-                                  <span className={`ac-dot is-${off ? (c.situacao === 'manutencao' ? 'maint' : 'off') : c.conn === 'instavel' ? 'warn' : 'on'}`} />
-                                  {off ? (c.situacao === 'manutencao' ? 'Em manutenção' : 'Sem sinal') : c.camType}
+                                  <span className={`ac-dot is-${off ? 'off' : c.conn === 'instavel' ? 'warn' : 'on'}`} />
+                                  {off ? 'Sem sinal' : c.camType}
                                   <i>·</i>
                                   {mine.length === 0 ? 'Só no mural' : c.zones || c.lines ? [c.zones && plural(c.zones, 'zona', 'zonas'), c.lines && plural(c.lines, 'linha', 'linhas')].filter(Boolean).join(', ') : 'Imagem inteira'}
                                 </span>

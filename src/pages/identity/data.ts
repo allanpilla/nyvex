@@ -210,6 +210,21 @@ export const pendingAlerts = (p: Person) => p.alerts.filter((a) => a.status === 
 export const credExpired = (p: Person) => p.creds.some((c) => c.status === 'vencida');
 export const credExpiring = (p: Person) => p.creds.some((c) => c.status === 'ativa' && c.until != null && c.until - NOW < 30 * D);
 export const docText = (p: Person) => (!p.doc ? 'Sem documento' : p.doc.type === 'Passaporte' && !p.doc.tail ? 'Passaporte · protegido' : `${p.doc.type} · final ${p.doc.tail}`);
+/** Identificador da universidade: RA para alunos, usuário institucional para os demais. */
+const userName = (name: string) => {
+  const w = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z ]/g, '').split(/\s+/).filter(Boolean);
+  return w.length > 1 ? `${w[0]}.${w[w.length - 1]}` : w[0] ?? '';
+};
+export const raOf = (p: Person): { label: 'RA' | 'Usuário'; value: string } | null => {
+  const ra = p.attrs.find(([k]) => k === 'RA')?.[1];
+  if (ra) return { label: 'RA', value: ra };
+  if (p.externalId) return { label: 'Usuário', value: p.externalId };
+  if (p.attrs.some(([k]) => k === 'Matrícula') && /^[A-ZÀ-Ú]/.test(p.name)) return { label: 'Usuário', value: userName(p.name) };
+  return null;
+};
+export const raText = (p: Person) => { const r = raOf(p); return r ? `${r.label} ${r.value}` : 'Sem RA/usuário'; };
+/** CPF mascarado, só para o painel lateral. */
+export const cpfText = (p: Person) => (p.doc?.type === 'CPF' ? `•••.•••.•••-${p.doc.tail.padStart(2, '•')}` : docText(p));
 export const shortId = (id: string) => {
   if (/^[0-9a-f-]{36}$/.test(id)) return `••••${id.slice(-4)}`;
   let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;

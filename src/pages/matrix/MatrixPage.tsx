@@ -124,7 +124,7 @@ export function MatrixPage({ screen }: { screen: Screen }) {
           title={screen.label}
           description="Quantas vezes pessoas e veículos sem cadastro no campus foram vistos juntos, e onde."
           icon="grid"
-          actions={<Button icon="download" onClick={() => exportCsv(rows)}>Exportar</Button>}
+          actions={<Button icon="export" onClick={() => exportCsv(rows)}>Exportar</Button>}
         />
 
         <div className="dv-body">
@@ -311,7 +311,7 @@ export function MatrixPage({ screen }: { screen: Screen }) {
             <NavItem role="menuitem" icon="panel" label="Abrir encontros" onClick={close(() => setOpenId(r.p.id))} />
             <NavItem role="menuitem" icon="eye" label="Incluir os dois numa lista de observação" onClick={close(() => toast('Abre a inclusão em lista de observação · simulado no protótipo'))} />
             <div className="nx-menu__sep" />
-            <NavItem role="menuitem" icon="download" label="Exportar encontros" onClick={close(() => exportCsv([r]))} />
+            <NavItem role="menuitem" icon="export" label="Exportar encontros" onClick={close(() => exportCsv([r]))} />
           </Menu>
         );
       })()}

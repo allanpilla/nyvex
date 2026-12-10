@@ -70,4 +70,4 @@ export function initialConfig(): Record<string, string[]> {
   return out;
 }
 
-export const offline = (c: Device) => c.situacao === 'inativo' || c.conn === 'offline' || c.situacao === 'manutencao';
+export const offline = (c: Device) => c.situacao === 'inativo' || c.conn === 'offline';

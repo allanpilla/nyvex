@@ -1,12 +1,37 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button, Combobox, Icon, IconButton, Menu, NavItem, Segmented, Select } from '../../ds/components';
 import { copy } from '../devices/parts';
 import { FaceImg } from '../faces/FaceImg';
+import { Thumb } from '../alerts/Thumb';
+import { ALERTS, CAMS as ALERT_CAMS, camName, KIND as ALERT_KIND, STATUS_LABEL as ALERT_STATUS, subtitle as alertSub, title as alertTitle, type Alert as QAlert, type Kind as AKind } from '../alerts/data';
 import {
   ago, CAMS, dur, fullDate, hm, KIND_ICON, KIND_LABEL, LOCAIS, NEXT, OUTCOMES, PRIO_LABEL, STAGE_LABEL, STAGES, TEAMS,
   late, inStage, type Kind, type Occ, type Party, type Place, type Prio, type Reporter, type Stage,
 } from './data';
+
+/** Tipos de alerta que costumam originar cada tipo de ocorrência. */
+const ALERT_KINDS: Partial<Record<Kind, AKind[]>> = {
+  invasao: ['perimetro', 'linha'], watchlist: ['face'], veiculo: ['placa', 'contramao'], objeto: ['objeto'],
+  agressao: ['aglomeracao', 'permanencia', 'perimetro'], furto: ['permanencia', 'perimetro'], dano: ['adulteracao', 'perimetro'],
+};
+const loose = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+/** Só os alertas vinculados à ocorrência: os da câmera de origem, do tipo que a originou, mais próximos do registro. */
+export function linkedAlerts(o: Occ): QAlert[] {
+  if (!o.alerts) return [];
+  const kinds = ALERT_KINDS[o.kind];
+  const camKey = o.cam ? Object.keys(ALERT_CAMS).find((k) => loose(camName(ALERT_CAMS[k])) === loose(o.cam!)) : undefined;
+  const near = (l: QAlert[]) => [...l].sort((a, b) => Math.abs(a.at - o.at) - Math.abs(b.at - o.at));
+  const pools = [
+    ALERTS.filter((a) => a.cam === camKey && (!kinds || kinds.includes(a.kind))),
+    ALERTS.filter((a) => a.cam === camKey),
+    ALERTS.filter((a) => ALERT_CAMS[a.cam].local === o.local && (!kinds || kinds.includes(a.kind))),
+    ALERTS.filter((a) => !kinds || kinds.includes(a.kind)),
+  ];
+  const out: QAlert[] = [];
+  for (const p of pools) for (const a of near(p)) { if (out.length >= o.alerts) break; if (!out.includes(a)) out.push(a); }
+  return out.sort((a, b) => b.at - a.at);
+}
 
 export type Move = { to: Stage; team?: string; outcome?: string; note?: string };
 type Tab = 'trilha' | 'envolvidos' | 'relacionadas';
@@ -61,6 +86,7 @@ export function OccDrawer({ o, all, now, busy, onClose, onMove, onNote, onAdd, o
     setForm(null); setText(''); setTried(false);
   };
   const send = () => { if (!note.trim()) return; onNote(note.trim()); setNote(''); };
+  const linked = useMemo(() => linkedAlerts(o), [o.id, o.alerts]); // eslint-disable-line react-hooks/exhaustive-deps
   const related = all.filter((x) => x.id !== o.id && (x.local === o.local || (x.kind === o.kind && x.kind !== 'outro'))).slice(0, 5);
 
   return (
@@ -195,13 +221,19 @@ export function OccDrawer({ o, all, now, busy, onClose, onMove, onNote, onAdd, o
 
         {tab === 'relacionadas' && (
           <section className="dv-sec">
-            {o.alerts > 0 && (
-              <button type="button" className="oc-rel" onClick={() => navigate('/alertas')}>
-                <span className="al-thumb"><Icon name="alert" size={16} /></span>
-                <span className="dv-name"><b>{o.alerts} {o.alerts === 1 ? 'alerta vinculado' : 'alertas vinculados'}</b><span>{o.cam ?? o.local} · abrir na Fila de alertas</span></span>
-                <Icon name="arrowRight" size={14} />
-              </button>
+            {linked.length > 0 && (
+              <>
+                <div className="dv-sec__head"><h3>{linked.length === 1 ? 'Alerta vinculado' : 'Alertas vinculados'}</h3><span className="dv-muted">{linked.length}</span></div>
+                {linked.map((a) => (
+                  <button key={a.id} type="button" className="oc-rel" onClick={() => navigate(`/alertas?alerta=${a.id}`)} title="Abrir este alerta">
+                    <Thumb a={a} />
+                    <span className="dv-name"><b>{alertTitle(a)}</b><span>{a.kind === 'face' || a.kind === 'placa' ? ALERT_KIND[a.kind].label : alertSub(a)} · {camName(ALERT_CAMS[a.cam])} · {hm(a.at)}</span></span>
+                    <span className={`oc-astatus is-${a.status}`}>{ALERT_STATUS[a.status]}</span>
+                  </button>
+                ))}
+              </>
             )}
+            {related.length > 0 && <div className="dv-sec__head"><h3>Ocorrências relacionadas</h3><span className="dv-muted">{related.length}</span></div>}
             {related.map((r) => (
               <button key={r.id} type="button" className="oc-rel" onClick={() => onOpen(r.id)}>
                 <span className="al-thumb"><Icon name={KIND_ICON[r.kind]} size={16} /></span>
@@ -209,7 +241,7 @@ export function OccDrawer({ o, all, now, busy, onClose, onMove, onNote, onAdd, o
                 <PrioTag p={r.prio} />
               </button>
             ))}
-            {!o.alerts && !related.length && <p className="dv-muted">Nenhuma ocorrência ou alerta relacionado.</p>}
+            {!linked.length && !related.length && <p className="dv-muted">Nenhuma ocorrência ou alerta relacionado.</p>}
           </section>
         )}
 

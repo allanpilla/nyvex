@@ -136,7 +136,7 @@ export function RecordingModal({ cam, onClose, toast }: Props) {
               </div>
               <span className="mv-grow" />
               <Button icon="snapshot" onClick={() => toast('Imagem do trecho salva')}>Capturar imagem</Button>
-              <Button icon="external" onClick={() => toast('Exportar trecho: ação simulada no protótipo')}>Exportar trecho</Button>
+              <Button icon="export" onClick={() => toast('Exportar trecho: ação simulada no protótipo')}>Exportar trecho</Button>
             </div>
           </div>
         )}

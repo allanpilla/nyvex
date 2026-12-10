@@ -241,7 +241,7 @@ export function WatchlistDrawer({ w, onClose, onEdit, onToggle, onExport, onFini
 
       {more && (
         <Menu anchor={more} onClose={() => setMore(null)}>
-          <NavItem role="menuitem" icon="upload" label="Exportar monitorados" onClick={() => { setMore(null); onExport(); }} />
+          <NavItem role="menuitem" icon="export" label="Exportar monitorados" onClick={() => { setMore(null); onExport(); }} />
           <NavItem role="menuitem" icon="copy" label="Copiar ID" onClick={() => { setMore(null); copy(w.id, toast, 'ID copiado'); }} />
           {!done && <div className="nx-menu__sep" />}
           {!done && <NavItem role="menuitem" icon="check" label="Finalizar lista" onClick={() => { setMore(null); onFinish(); }} />}

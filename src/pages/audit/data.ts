@@ -14,7 +14,7 @@ export const ACTIONS: Record<ActionKey, { label: string; verb: string; code: str
   create: { label: 'Criação', verb: 'Criou', code: 'CREATE', icon: 'plus', tone: 'success' },
   update: { label: 'Edição', verb: 'Editou', code: 'UPDATE', icon: 'edit', tone: 'warning' },
   delete: { label: 'Exclusão', verb: 'Excluiu', code: 'DELETE', icon: 'trash', tone: 'danger' },
-  export: { label: 'Exportação', verb: 'Exportou', code: 'EXPORT', icon: 'download', tone: 'info' },
+  export: { label: 'Exportação', verb: 'Exportou', code: 'EXPORT', icon: 'export', tone: 'info' },
   playback: { label: 'Gravação', verb: 'Reproduziu', code: 'PLAYBACK', icon: 'film', tone: 'neutral' },
 };
 
@@ -36,6 +36,8 @@ export type Origin = 'Web' | 'API' | 'Sistema';
 export type Change = [field: string, before: string, after: string];
 export type AuditEvent = {
   id: string;
+  /** ID do registro de log (o que se copia e se cita em suporte). */
+  logId: string;
   at: Date;
   /** null = ação automática do Sistema */
   actorId: string | null;
@@ -71,7 +73,7 @@ const TPL: Tpl[] = [
   { a: 'update', t: 'camera', w: 8, name: () => pick(CAMS), changes: () => pick<Change[]>([
     [['Perfil de stream', 'Principal (1080p)', 'Secundário (720p)']],
     [['Nome', 'CAM 14', 'Bloco 8 · Recepção'], ['Local', 'Sem local', 'Bloco 8 — Administrativo']],
-    [['Situação', 'Online', 'Em manutenção']],
+    [['Situação', 'Online', 'Offline']],
     [['Gravação contínua', 'Desligada', 'Ligada'], ['Retenção', '15 dias', '30 dias']],
   ]) },
   { a: 'create', t: 'camera', w: 3, name: () => pick(CAMS), changes: () => [['IP', '—', `10.20.${Math.floor(rnd() * 40)}.${Math.floor(rnd() * 250)}`], ['Fabricante', '—', pick(['Hikvision', 'Intelbras', 'Axis'])]] },
@@ -125,6 +127,7 @@ function build(): AuditEvent[] {
       action: tp.a,
       target: tp.t,
       targetId: uuid(),
+      logId: uuid(),
       targetName: system ? pick(CAMS) : tp.name(),
       changes: system ? [['Situação', 'Online', 'Offline']] : tp.changes?.(),
       note: system ? 'Mudança automática por falta de sinal' : tp.note?.(),

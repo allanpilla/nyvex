@@ -119,7 +119,7 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
           icon="eye"
           actions={
             <>
-              <Button icon="upload" onClick={() => exportCsv(rows)}>Exportar</Button>
+              <Button icon="export" onClick={() => exportCsv(rows)}>Exportar</Button>
               <Button variant="primary" icon="plus" onClick={() => setForm({})}>Nova lista</Button>
             </>
           }
@@ -234,7 +234,7 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
             <span className="dv-bulk__sep" />
             <Button icon="play" disabled={!selLists.some((w) => w.state === 'pausada')} onClick={() => setToggle({ ids: selLists.filter((w) => w.state === 'pausada').map((w) => w.id), to: 'ativa' })}>Ativar</Button>
             <Button icon="pause" disabled={!selLists.some((w) => w.state === 'ativa')} onClick={() => setToggle({ ids: selLists.filter((w) => w.state === 'ativa').map((w) => w.id), to: 'pausada' })}>Pausar</Button>
-            <Button icon="upload" onClick={() => exportCsv(selLists)}>Exportar</Button>
+            <Button icon="export" onClick={() => exportCsv(selLists)}>Exportar</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
           </div>
@@ -285,7 +285,7 @@ export function WatchlistsPage({ screen }: { screen: Screen }) {
             <NavItem role="menuitem" icon="edit" label="Editar" onClick={close(() => setForm({ edit: w }))} />
             {w.state !== 'finalizada' && <NavItem role="menuitem" icon={w.state === 'ativa' ? 'pause' : 'play'} label={w.state === 'ativa' ? 'Pausar lista' : 'Ativar lista'} onClick={close(() => setToggle({ ids: [w.id], to: w.state === 'ativa' ? 'pausada' : 'ativa' }))} />}
             <div className="nx-menu__sep" />
-            <NavItem role="menuitem" icon="upload" label="Exportar monitorados" onClick={close(() => exportCsv([w]))} />
+            <NavItem role="menuitem" icon="export" label="Exportar monitorados" onClick={close(() => exportCsv([w]))} />
             {w.state !== 'finalizada' && <NavItem role="menuitem" icon="check" label="Finalizar lista" onClick={close(() => setFinish(w))} />}
           </Menu>
         );

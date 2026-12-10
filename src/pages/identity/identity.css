@@ -347,3 +347,6 @@
   .id-types { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
   .id .wl-foot { display: none; }
 }
+/* RA / usuário na lista de pessoas */
+.id-ra { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+.id-ra__l { font-size: 12px; color: var(--nx-text-soft); }

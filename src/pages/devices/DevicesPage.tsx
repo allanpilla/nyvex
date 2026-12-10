@@ -23,7 +23,7 @@ const EMPTY: Filters = { type: [], situacao: [], stream: [], env: [], local: [],
 /** Mesmos filtros da tela atual (Categoria fica nas abas) + Conexão, Local e Integração. */
 const F_GROUPS: { key: FKey; label: string; opts: [string, string][] }[] = [
   { key: 'type', label: 'Tipo', opts: TYPES.map((t) => [t.type, t.type]) },
-  { key: 'situacao', label: 'Situação', opts: [['online', 'Online'], ['offline', 'Offline'], ['manutencao', 'Em manutenção']] },
+  { key: 'situacao', label: 'Situação', opts: [['online', 'Online'], ['offline', 'Offline']] },
   { key: 'stream', label: 'Stream', opts: [['live', 'Ao vivo'], ['sem', 'Sem vídeo'], ['na', 'Sem stream']] },
   { key: 'env', label: 'Ambiente', opts: [['Predial', 'Predial'], ['Perímetro', 'Perímetro'], ['Estacionamento', 'Estacionamento'], ['Esportivo', 'Esportivo']] },
   { key: 'local', label: 'Local', opts: DEV_LOCAIS.map((l) => [l, l]) },
@@ -45,7 +45,7 @@ const quickMatch = (q: Quick, d: Device) => q === 'all' || statusOf(d) === q;
 
 type SortKey = 'name' | 'local' | 'situacao' | 'ip' | 'latency';
 const SORT_OPTS: [SortKey, string][] = [['name', 'Dispositivo'], ['local', 'Local'], ['situacao', 'Situação'], ['ip', 'IP'], ['latency', 'Saúde']];
-const ST_RANK: Record<Status, number> = { offline: 0, manutencao: 1, online: 2 };
+const ST_RANK: Record<Status, number> = { offline: 0, online: 1 };
 const ipNum = (ip: string) => ip.split('.').reduce((n, x) => n * 256 + Number(x), 0);
 function cmp(a: Device, b: Device, k: SortKey) {
   switch (k) {
@@ -126,11 +126,10 @@ export function DevicesPage({ screen }: { screen: Screen }) {
       conn: s === 'inativo' ? 'na' : d.conn === 'na' ? 'online' : d.conn,
       hb: s === 'inativo' ? null : d.hb ?? 3,
       latency: s === 'inativo' ? null : d.latency ?? 20,
-      note: s === 'manutencao' ? 'Em manutenção · alertas silenciados' : s === 'inativo' ? 'Desativado pelo operador' : undefined,
+      note: s === 'inativo' ? 'Desativado pelo operador' : undefined,
     }));
     const n = ids.length;
-    toast(s === 'manutencao' ? `${n === 1 ? 'Dispositivo colocado' : `${n} dispositivos colocados`} em manutenção · alertas silenciados`
-      : s === 'inativo' ? `${n === 1 ? 'Dispositivo desativado' : `${n} dispositivos desativados`}` : `${n === 1 ? 'Dispositivo reativado' : `${n} dispositivos reativados`}`);
+    toast(s === 'inativo' ? `${n === 1 ? 'Dispositivo desativado' : `${n} dispositivos desativados`}` : `${n === 1 ? 'Dispositivo reativado' : `${n} dispositivos reativados`}`);
   };
   const restart = (ids: string[]) => {
     const cams = devs.filter((d) => ids.includes(d.id) && d.kind === 'camera');
@@ -195,7 +194,7 @@ export function DevicesPage({ screen }: { screen: Screen }) {
             <>
               <Button icon="pin" onClick={() => navigate('/locais')}>Locais</Button>
               <Button icon="tv" onClick={() => navigate('/mural-de-video')}>Mural de vídeo</Button>
-              <Button icon="upload" onClick={() => exportCsv(rows)}>Exportar</Button>
+              <Button icon="export" onClick={() => exportCsv(rows)}>Exportar</Button>
               <Button variant="primary" icon="plus" onClick={() => setForm({})}>Adicionar dispositivo</Button>
             </>
           }
@@ -324,8 +323,7 @@ export function DevicesPage({ screen }: { screen: Screen }) {
             <span className="dv-bulk__n"><b>{sel.size}</b> {sel.size === 1 ? 'selecionado' : 'selecionados'}</span>
             <span className="dv-bulk__sep" />
             <Button icon="replay" onClick={() => restart([...sel])}>Reiniciar stream</Button>
-            <Button icon="wrench" onClick={() => { setSituacao([...sel], 'manutencao'); setSel(new Set()); }}>Manutenção</Button>
-            <Button icon="upload" onClick={() => exportCsv(selList)}>Exportar</Button>
+            <Button icon="export" onClick={() => exportCsv(selList)}>Exportar</Button>
             <Button icon="trash" className="is-danger-ghost" onClick={() => setDel([...sel])}>Excluir</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
@@ -381,9 +379,6 @@ export function DevicesPage({ screen }: { screen: Screen }) {
                 <NavItem role="menuitem" icon="copy" label="Copiar IP" onClick={close(() => copy(d.ip, toast, 'IP copiado'))} />
                 {d.camId && <NavItem role="menuitem" icon="tv" label="Ver no mural" onClick={close(() => toMural(d))} />}
                 <div className="nx-menu__sep" />
-                {d.situacao === 'manutencao'
-                  ? <NavItem role="menuitem" icon="check" label="Encerrar manutenção" onClick={close(() => setSituacao([d.id], 'ativo'))} />
-                  : d.situacao === 'ativo' && <NavItem role="menuitem" icon="wrench" label="Colocar em manutenção" onClick={close(() => setSituacao([d.id], 'manutencao'))} />}
                 {d.situacao === 'inativo'
                   ? <NavItem role="menuitem" icon="play" label="Reativar" onClick={close(() => setSituacao([d.id], 'ativo'))} />
                   : <NavItem role="menuitem" icon="eyeOff" label="Desativar" onClick={close(() => setSituacao([d.id], 'inativo'))} />}

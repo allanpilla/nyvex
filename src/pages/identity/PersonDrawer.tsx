@@ -3,7 +3,7 @@ import { Alert, Button, Icon, IconButton } from '../../ds/components';
 import { useUi } from '../../lib/useUi';
 import { copy } from '../devices/parts';
 import { photoUrl } from '../faces/faceArt';
-import { ageText, camLabel, docText, fmtDT, listsOf, NOW, P_STATUS, pendingAlerts, RISK_LABEL, shortId, typeName, type Person } from './data';
+import { ageText, camLabel, cpfText, fmtDT, listsOf, NOW, P_STATUS, pendingAlerts, raOf, RISK_LABEL, shortId, typeName, type Person } from './data';
 import { PersonPic, PStatusDot } from './parts';
 
 type Props = { p: Person; onClose: () => void; onProfile: (tab?: string) => void; onEdit: () => void; onMonitor: () => void };
@@ -61,9 +61,10 @@ export function PersonDrawer({ p, onClose, onProfile, onEdit, onMonitor }: Props
           <div className="dv-sec__head"><h3>Dados gerais</h3></div>
           <dl className="dv-info">
             <div className="dv-info__row"><dt>Status</dt><dd><PStatusDot s={p.status} /></dd></div>
-            <div className="dv-info__row"><dt>Documento</dt><dd className="id-mono">{docText(p)}</dd></div>
+            <div className="dv-info__row"><dt>{raOf(p)?.label ?? 'RA/Usuário'}</dt><dd className="id-mono">{raOf(p)?.value ?? <span className="lc-none">Sem RA/usuário</span>}</dd></div>
+            <div className="dv-info__row"><dt>{p.doc && p.doc.type !== 'CPF' ? p.doc.type : 'CPF'}</dt><dd className="id-mono">{p.doc ? cpfText(p) : <span className="lc-none">Não informado</span>}</dd></div>
             <div className="dv-info__row"><dt>Tipos</dt><dd>{p.types.length ? p.types.map(typeName).join(', ') : <span className="lc-none">Nenhum atribuído</span>}</dd></div>
-            {p.attrs.slice(0, 2).map(([k, v]) => <div key={k} className="dv-info__row"><dt>{k}</dt><dd>{v}</dd></div>)}
+            {p.attrs.filter(([k]) => k !== 'RA').slice(0, 2).map(([k, v]) => <div key={k} className="dv-info__row"><dt>{k}</dt><dd>{v}</dd></div>)}
             <div className="dv-info__row"><dt>Último avistamento</dt><dd>{last ? <span className="id-wrap">{fmtDT(last.at)} · {camLabel(last.camId)}</span> : <span className="lc-none">Sem avistamento</span>}</dd></div>
             <div className="dv-info__row"><dt>Listas</dt><dd>{lists.length ? <span className="id-wrap">{lists.map((l) => l.name).join(', ')}</span> : <span className="lc-none">Não monitorada</span>}</dd></div>
             <div className="dv-info__row"><dt>ID</dt><dd><button type="button" className="dv-copyval is-mono" onClick={() => copy(p.id, toast, 'ID copiado')}><span>{shortId(p.id)}</span><Icon name="copy" size={14} /></button></dd></div>

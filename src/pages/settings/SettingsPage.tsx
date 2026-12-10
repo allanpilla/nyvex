@@ -47,7 +47,7 @@ const RETENTION = [
 ];
 
 const SECTIONS: Section[] = [
-  { id: 'exportacao', label: 'Exportação de dados', icon: 'download', description: 'Cópia dos dados do cliente em formato aberto.', fields: [] },
+  { id: 'exportacao', label: 'Exportação de dados', icon: 'export', description: 'Cópia dos dados do cliente em formato aberto.', fields: [] },
   { id: 'regional', label: 'Regional', icon: 'clock', description: 'Fuso horário e formato de data usados nas telas e relatórios.', fields: ['timezone', 'dateFormat'] },
   { id: 'privacidade', label: 'Dados e privacidade', icon: 'lock', description: 'Por quanto tempo as imagens ficam guardadas e como são tratadas.', fields: ['retention', 'anonymize'] },
   { id: 'notificacoes', label: 'Notificações', icon: 'alert', description: 'Avisos operacionais enviados por e-mail.', fields: ['alertEmail', 'notifyAlerts', 'notifyOccurrences'] },
@@ -152,7 +152,7 @@ export function SettingsPage({ screen }: { screen: Screen }) {
               <div className="st-panel__body">
                 {sec === 'exportacao' && (
                   <Row label="Exportar dados" hint="Pacote em formato aberto (JSON e CSV) com usuários, pessoas, regras, configuração das câmeras e alertas, para portabilidade (LGPD, art. 18).">
-                    <Button icon={exporting ? 'refresh' : 'download'} className={exporting ? 'is-spin' : undefined} disabled={exporting} onClick={exportZip}>{exporting ? 'Gerando…' : 'Exportar (ZIP)'}</Button>
+                    <Button icon={exporting ? 'refresh' : 'export'} className={exporting ? 'is-spin' : undefined} disabled={exporting} onClick={exportZip}>{exporting ? 'Gerando…' : 'Exportar (ZIP)'}</Button>
                   </Row>
                 )}
 

@@ -145,7 +145,7 @@ export function PairDrawer({ pair, enc, places, period, others, onOpenPair, onCl
       <footer className="dv-drawer__foot">
         <IconButton icon="more" label="Mais ações" onClick={(e) => setMore(more ? null : e.currentTarget)} tipPlace="top" />
         <span className="dv-tools__sp" />
-        <Button icon="download" onClick={onExport}>Exportar</Button>
+        <Button icon="export" onClick={onExport}>Exportar</Button>
         <Button variant="primary" icon="eye" onClick={() => toast('Abre a inclusão dos dois em lista de observação · simulado no protótipo')}>Observar os dois</Button>
       </footer>
 

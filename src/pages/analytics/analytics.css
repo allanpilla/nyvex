@@ -72,7 +72,7 @@
 .ac-sub { display: flex; align-items: center; gap: 6px; }
 .ac-sub i { font-style: normal; color: var(--nx-bg-badge); }
 .ac-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--nx-success); }
-.ac-dot.is-warn, .ac-dot.is-maint { background: #f2ae40; }
+.ac-dot.is-warn { background: #f2ae40; }
 .ac-dot.is-off { background: var(--nx-error); }
 .ac-row .ac-c--act .nx-icon-btn:first-child { opacity: 0; transition: opacity .12s; }
 .ac-row:hover .ac-c--act .nx-icon-btn, .ac-row:focus-within .ac-c--act .nx-icon-btn { opacity: 1; }

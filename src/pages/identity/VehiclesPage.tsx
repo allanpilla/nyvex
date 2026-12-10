@@ -133,7 +133,7 @@ export function VehiclesPage({ screen }: { screen: Screen }) {
           icon="car"
           actions={
             <>
-              <Button icon="upload" onClick={() => exportCsv(rows)}>Exportar</Button>
+              <Button icon="export" onClick={() => exportCsv(rows)}>Exportar</Button>
               <Button variant="primary" icon="plus" onClick={() => setForm({})}>Cadastrar veículo</Button>
             </>
           }
@@ -243,7 +243,7 @@ export function VehiclesPage({ screen }: { screen: Screen }) {
             <Button icon="check" disabled={!selV.some((v) => v.status !== 'ativo')} onClick={() => setStatus({ ids: selV.filter((v) => v.status !== 'ativo').map((v) => v.id), to: 'ativo' })}>Ativar</Button>
             <Button icon="pause" disabled={!selV.some((v) => v.status !== 'inativo')} onClick={() => setStatus({ ids: selV.filter((v) => v.status !== 'inativo').map((v) => v.id), to: 'inativo' })}>Inativar</Button>
             <Button icon="lock" disabled={!selV.some((v) => v.status !== 'bloqueado')} onClick={() => setStatus({ ids: selV.filter((v) => v.status !== 'bloqueado').map((v) => v.id), to: 'bloqueado' })}>Bloquear</Button>
-            <Button icon="upload" onClick={() => exportCsv(selV)}>Exportar</Button>
+            <Button icon="export" onClick={() => exportCsv(selV)}>Exportar</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
           </div>

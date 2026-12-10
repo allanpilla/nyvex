@@ -150,7 +150,7 @@ export function LocationsPage({ screen }: { screen: Screen }) {
           actions={
             <>
               <Button icon="dev" onClick={() => navigate('/dispositivos')}>Dispositivos</Button>
-              <Button icon="upload" onClick={() => exportCsv(locs)}>Exportar</Button>
+              <Button icon="export" onClick={() => exportCsv(locs)}>Exportar</Button>
               <Button variant="primary" icon="plus" onClick={() => setForm({})}>Novo local</Button>
             </>
           }
@@ -263,7 +263,7 @@ export function LocationsPage({ screen }: { screen: Screen }) {
           <div className="dv-bulk" role="toolbar" aria-label="Ações para os selecionados">
             <span className="dv-bulk__n"><b>{sel.size}</b> {sel.size === 1 ? 'selecionado' : 'selecionados'}</span>
             <span className="dv-bulk__sep" />
-            <Button icon="upload" onClick={() => exportCsv(locs.filter((l) => sel.has(l.id)))}>Exportar</Button>
+            <Button icon="export" onClick={() => exportCsv(locs.filter((l) => sel.has(l.id)))}>Exportar</Button>
             <Button icon="trash" className="is-danger-ghost" onClick={() => setDel([...sel])}>Excluir</Button>
             <span className="dv-bulk__sep" />
             <IconButton icon="close" label="Limpar seleção" onClick={() => setSel(new Set())} tipPlace="top" />
