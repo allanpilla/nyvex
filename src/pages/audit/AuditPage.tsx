@@ -312,7 +312,7 @@ function EventPanel({ e, onClose, onCopy, onActor, onTarget }: { e: AuditEvent; 
               : <span className="au-who"><span className="au-av is-sys"><Icon name="server" size={14} /></span><span className="dv-name"><b>Sistema</b><span>Ação automática</span></span></span>}
           </dd></div>
           {role && <div className="dv-info__row"><dt>Papel</dt><dd>{role}</dd></div>}
-          <div className="dv-info__row"><dt>Ação</dt><dd className="au-inline"><Badge tone={a.tone}>{a.label}</Badge><Icon name={t.icon} size={14} />{t.label}<code className="au-code">{a.code}</code></dd></div>
+          <div className="dv-info__row"><dt>Ação</dt><dd className="au-inline"><Badge tone={a.tone}>{a.label}</Badge><code className="au-code">{a.code}</code></dd></div>
           <div className="dv-info__row"><dt>Nome</dt><dd className="au-wrap">{e.targetName}</dd></div>
           <div className="dv-info__row"><dt>ID do log</dt><dd><code className="au-id is-full">{e.logId}</code></dd></div>
           <div className="dv-info__row"><dt>Origem</dt><dd>{e.origin}{e.ip !== '—' && <span className="au-ip"> · IP {e.ip}</span>}</dd></div>
